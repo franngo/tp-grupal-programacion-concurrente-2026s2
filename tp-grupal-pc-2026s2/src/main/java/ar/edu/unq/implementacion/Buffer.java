@@ -6,7 +6,7 @@ public class Buffer {
     private int primeraParaConsumir = 0;
     private int proximaLibre = 0;
 
-    //Con n+1 slots para que, si solo queda libre el slot extra, eso significa que toddo el buffer está ocupado
+    //Con n+1 posiciones para que, si solo queda libre la posición extra, eso significa que el buffer está lleno (todos sus slots reales están ocupados)
     public Buffer(int bufferSize) {
         this.buffer = new Task[bufferSize+1];
     }
@@ -42,7 +42,7 @@ public class Buffer {
         return primeraParaConsumir != proximaLibre;
     }
 
-    //si solo queda libre la posición extra del arrat, entonces significa que toddo el buffer está ocupado
+    //si solo queda libre la posición extra del array, entonces significa que toddo el buffer está ocupado
     private boolean puedeProducir() {
         return next(proximaLibre) != primeraParaConsumir;
     }
