@@ -1,18 +1,20 @@
-package concurrente;
+package ar.edu.unq.implementacion;
 
 public class ThreadPool {
     Buffer buffer;
-    public ThreadPool(Buffer buffer,int cantWorkers) {
+    PartialStatsMap partialStatsMap;
+
+    public ThreadPool(Buffer buffer,int cantWorkers, PartialStatsMap partialStatsMap) {
         this.buffer = buffer;
+        this.partialStatsMap = partialStatsMap;
         createWorkers(cantWorkers);
 
     }
 
     private void createWorkers(int cantWorkers) {
-        // Bucle de inicializacion de workers
         for (int i = 0; i < cantWorkers; i++) {
-            new StatsWorker(buffer); // Cada worker conoce al buffer
-            // Muy importante: Inicializar con start() cada thread
+            new StatsWorker(buffer, partialStatsMap)
+                    .start();
         }
     }
 
