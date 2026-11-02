@@ -1,5 +1,6 @@
 package ar.edu.unq.implementacion;
 
+//Es un monitor
 public class Buffer {
     Task[] buffer;
     private int primeraParaConsumir = 0;
