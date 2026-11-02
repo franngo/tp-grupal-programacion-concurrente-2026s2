@@ -11,7 +11,7 @@ public class Buffer {
         this.buffer = new Task[bufferSize+1];
     }
 
-    public synchronized Task consumir() {
+    public synchronized Task consume() {
         while(!puedeConsumir()) {
             try {
                 wait();
@@ -25,7 +25,7 @@ public class Buffer {
         return aDevolver;
     }
 
-    public synchronized void producir(Task dato) {
+    public synchronized void produce(Task dato) {
         while(!puedeProducir()) {
             try {
                 wait();

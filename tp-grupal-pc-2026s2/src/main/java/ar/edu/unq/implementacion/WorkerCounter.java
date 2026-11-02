@@ -17,12 +17,15 @@ public class WorkerCounter {
             }
         }
         //realización de la estadística final
+        //recordar lo del timer ya iniciado en Main
     }
 
     //lo que haría un Worker tras tomarse una PoisonPill
     public synchronized void declaraseInactivo() {
         cantWorkersActivos--;
-        notify(); //pues vamos a tener a un único thread esperando a que no haya más workers activos.
+        if(cantWorkersActivos == 0) {
+            notify(); //pues vamos a tener a un único thread esperando a que no haya más workers activos.
+        }
     }
 
     private boolean puedeRealizarEstadistica() {
