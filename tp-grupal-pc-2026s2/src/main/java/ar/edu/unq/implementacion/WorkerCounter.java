@@ -2,7 +2,11 @@ package ar.edu.unq.implementacion;
 
 //Es un monitor
 public class WorkerCounter {
-    private int cantWorkersActivos = 0;
+    private int cantWorkersActivos;
+
+    public WorkerCounter(int cantWorkers) {
+        this.cantWorkersActivos = cantWorkers;
+    }
 
     public synchronized void realizarEstadisticaFinal() {
         while(!puedeRealizarEstadistica()) {
