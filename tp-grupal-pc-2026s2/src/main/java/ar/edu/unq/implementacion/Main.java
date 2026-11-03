@@ -9,7 +9,7 @@ public class Main {
 
 
     public static void main(String[] args) {
-        //Buffer buffer;
+
         // directorio de entrada = args[0]
         // dimensionBuffer = args[1]
         // cantWorkers = args[2]
