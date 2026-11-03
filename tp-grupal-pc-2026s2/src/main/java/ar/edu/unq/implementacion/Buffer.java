@@ -5,7 +5,6 @@ public class Buffer {
     Task[] buffer;
     private int primeraParaConsumir = 0;
     private int proximaLibre = 0;
-
     //Con n+1 posiciones para que, si solo queda libre la posición extra, eso significa que el buffer está lleno (todos sus slots reales están ocupados)
     public Buffer(int bufferSize) {
         this.buffer = new Task[bufferSize+1];
