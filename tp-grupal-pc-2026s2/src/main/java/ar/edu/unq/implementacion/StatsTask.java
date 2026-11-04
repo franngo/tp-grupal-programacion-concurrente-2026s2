@@ -26,14 +26,13 @@ public class StatsTask extends Task {
         Map<CardType, List<Stat>> statsMap = this.estructuraDatosIntermedia();
 
         for (File file : batch.files()) {
-            //leer
-
-            //calcular los 3 datos
+            Stat statDeFile = this.procesarArchivo(file);
 
             String fileName = file.getName();
-            //guardar en estructura local (en donde corresponde según su palo)
+
+            //guardar el Stat en estructura local (en donde corresponde según su palo, el cual podemos saber en base a fileName)
         }
-        //guardar toda la estructura local en estructura global (monitor)
+        //guardar toda la estructura local en la estructura global (monitor)
     }
 
     public Stat procesarArchivo(File archivo) {
