@@ -1,8 +1,18 @@
 package ar.edu.unq.implementacion;
 
 public class Stat {
-    //esto sería la estadística de un palo en UN archivo, ¿no? SI!
+    //Acá se guardan estadísticas relativas a UN solo archivo
 
-    // En cada archivo el IEI, se calcula entre ĺıneas consecutivas, calculando la diferencia
-    //de tiempo entre una medición y la siguiente
+    int cantidadDeIei;
+    long sumaDeIei;
+    long sumaDeCuadradosDeIei;
+
+    public Stat(int cantidadDeIei, long sumaDeIei, long sumaDeCuadradosDeIei) {
+        this.cantidadDeIei = cantidadDeIei;
+        this.sumaDeIei = sumaDeIei;
+        this.sumaDeCuadradosDeIei = sumaDeCuadradosDeIei;
+    }
+
+    //y después harán falta getters
+
 }

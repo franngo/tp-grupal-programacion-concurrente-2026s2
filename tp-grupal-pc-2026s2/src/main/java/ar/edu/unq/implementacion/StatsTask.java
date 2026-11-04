@@ -36,7 +36,7 @@ public class StatsTask extends Task {
         //guardar toda la estructura local en estructura global (monitor)
     }
 
-    public void procesarArchivo(File archivo) {
+    public Stat procesarArchivo(File archivo) {
         //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
         try (BufferedReader br = new BufferedReader(new FileReader(archivo))) {
             String linea;
@@ -46,10 +46,14 @@ public class StatsTask extends Task {
 
             //Si la primera línea post encabezado es vacía, significa que el archivo no tiene ningún IEI, por lo que no hay nada por procesar
             String primeraLineaDatos = br.readLine();
-            if (primeraLineaDatos == null) return; // haríamos return o devolveríamos un Stat vacío? Pensar
+            if (primeraLineaDatos == null) return new Stat(0, 0L, 0L); // ¿Estará bien devolver este Stat vacío para este caso? Pensar
 
             //Acá vamos a guardar el timestamp "anterior" para el cálculo del IEI
             long timestampLineaAnterior = this.extraerTimestamp(primeraLineaDatos);
+
+            int cantidadDeIei = 0;
+            long sumaDeIei = 0L;
+            long sumaDeCuadradosDeIei = 0L;
 
             //Ahora procesamos el resto de las líneas del archivos para calcular los IEI y los datos requeridos.
             while ((linea = br.readLine()) != null) {
@@ -60,14 +64,18 @@ public class StatsTask extends Task {
                 long iei = timestampLineaActual - timestampLineaAnterior;
 
                 // Acumular los datos (suma, cantidad, suma de cuadrados)
+                cantidadDeIei++;
+                sumaDeIei += iei;
+                sumaDeCuadradosDeIei += (iei * iei);
 
                 timestampLineaAnterior = timestampLineaActual;
             }
 
-            //¿Devolvemos un Stat?
+            return new Stat (cantidadDeIei, sumaDeIei, sumaDeCuadradosDeIei);
 
         } catch (IOException e) {
             e.printStackTrace();
+            throw new RuntimeException("Error al leer el archivo");
         }
     }
 
