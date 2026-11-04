@@ -48,20 +48,23 @@ public class StatsTask extends Task {
             String primeraLineaDatos = br.readLine();
             if (primeraLineaDatos == null) return; // haríamos return o devolveríamos un Stat vacío? Pensar
 
-            long primerTimestamp = this.extraerTimestamp(primeraLineaDatos);
+            //Acá vamos a guardar el timestamp "anterior" para el cálculo del IEI
+            long timestampLineaAnterior = this.extraerTimestamp(primeraLineaDatos);
 
-            // Ahora procesamos el resto de las líneas del archivos para calcular los IEI y los datos requeridos.
-            //esto falta implementarlo
+            //Ahora procesamos el resto de las líneas del archivos para calcular los IEI y los datos requeridos.
             while ((linea = br.readLine()) != null) {
-                long timestampActual = extraerTimestamp(linea);
 
-                // Cálculo del Inter-Event Interval (IEI)
-                long iei = timestampActual - primerTimestamp;
+                //acá vamos a guardar el timestamp "actual" para el cálculo del IEI
+                long timestampLineaActual = extraerTimestamp(linea);
+
+                long iei = timestampLineaActual - timestampLineaAnterior;
 
                 // Acumular los datos (suma, cantidad, suma de cuadrados)
 
-                primerTimestamp = timestampActual;
+                timestampLineaAnterior = timestampLineaActual;
             }
+
+            //¿Devolvemos un Stat?
 
         } catch (IOException e) {
             e.printStackTrace();
