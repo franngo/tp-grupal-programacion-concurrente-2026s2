@@ -44,24 +44,31 @@ public class StatsTask extends Task {
             //Descartamos el encabezado
             String encabezado = br.readLine();
 
-            //Si la primera línea post encabezado es vacía, significa que el archivo no tiene ningún IEI, por lo que no hay nada por procesar
+            //Si bien se nos dice que los archivos procesados van a tener el encabezado y al menos 2 eventos, igual manejamos el caso en que no hay eventos.
+            //Si la primera línea post encabezado es vacía, significa que el archivo no tiene ningún evento, por lo que no hay nada por procesar
             String primeraLineaDatos = br.readLine();
-            if (primeraLineaDatos == null) return new Stat(0, 0L, 0L); // ¿Estará bien devolver este Stat vacío para este caso? Pensar
+            if (primeraLineaDatos == null) return new Stat(0, 0L, 0L); // Como el 0 es el neutro de la suma, no va a afectar en los cálculos globales
 
             //Acá vamos a guardar el timestamp "anterior" para el cálculo del IEI
             long timestampLineaAnterior = this.extraerTimestamp(primeraLineaDatos);
 
+            //en estas variables es donde vamos a acumular los datos tras ek procesamiento de los IEI.
             int cantidadDeIei = 0;
             long sumaDeIei = 0L;
             long sumaDeCuadradosDeIei = 0L;
+
+            //acá vamos a guardar el timestamp "actual" para el cálculo del IEI
+            long timestampLineaActual;
+
+            long iei;
 
             //Ahora procesamos el resto de las líneas del archivos para calcular los IEI y los datos requeridos.
             while ((linea = br.readLine()) != null) {
 
                 //acá vamos a guardar el timestamp "actual" para el cálculo del IEI
-                long timestampLineaActual = extraerTimestamp(linea);
+                timestampLineaActual = extraerTimestamp(linea);
 
-                long iei = timestampLineaActual - timestampLineaAnterior;
+                iei = timestampLineaActual - timestampLineaAnterior;
 
                 // Acumular los datos (suma, cantidad, suma de cuadrados)
                 cantidadDeIei++;
@@ -88,9 +95,10 @@ public class StatsTask extends Task {
         return statsMap;
     }
 
-    //implementar
-    private long extraerTimestamp(String primeraLineaDatos) {
-        return 0L;
+    private long extraerTimestamp(String lineaDatos) {
+        //Los eventos se registran en el formato (timestamp, x, y, polarity) separados por comas (originalmente una fila de un .csv con múltiples columnas, pero se traduce a un String con ese formato).
+        String[] partes = lineaDatos.split(",");
+        return Long.parseLong(partes[0]);
     }
 }
 
