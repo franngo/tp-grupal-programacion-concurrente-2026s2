@@ -11,8 +11,9 @@ public class StatsWorker extends Thread {
 
     @Override
     public void run() {
+        Task task;
         while (true) {
-            Task task = buffer.consume();
+            task = buffer.consume();
             task.run();
         }
     }

@@ -1,12 +1,10 @@
 package ar.edu.unq.implementacion;
 
-public class Task implements Runnable {
-
-    PartialStat partialStat = new PartialStat();
-    // Debe tener una variable para guardar el resultado parcial luego que se ejecuta run()
-
-    @Override
-    public void run() {
-        // Realiza el calculo y lo guarda en la variable
-    }
+abstract public class Task implements Runnable {
+    //El único objetivo que tiene es el de agrupar las distintas tareas en una interfaz que provee una mayor abstracción que Runnable
 }
+
+//A mí me haría más sentido como una interfaz que como una clase abstracta, pero en la consigna nos piden una clase abstracta
+//public interface Stat extends Runnable {
+//
+//}
