@@ -20,6 +20,7 @@ public class StatsTask extends Task {
         this.monitorStats = monitorStatMap;
     }
 
+    @Override
     public void run() {
         //Procesamos el lote y guardamos cada Stat obtenida en un map local en donde corresponde.
 

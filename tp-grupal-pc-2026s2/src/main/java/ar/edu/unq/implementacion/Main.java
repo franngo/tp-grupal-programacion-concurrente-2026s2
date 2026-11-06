@@ -14,19 +14,26 @@ public class Main {
         int amountOfWorkers = Integer.parseInt(args[2]);
         int capacityBatch = Integer.parseInt(args[3]);
 
-        List<Batch> batches = toBatch(directory, capacityBatch);
         Buffer buffer = new Buffer(capacityBuffer);
         MonitorStatMap monitorStatMap = new MonitorStatMap();
         WorkerCounter workerCounter = new WorkerCounter(amountOfWorkers);
 
-        // Se crea el threapool y se instancian los workers
+        //Se crea el ThreadPool y se instancian los StatsWorkers.
         ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers, monitorStatMap, workerCounter);
 
-        // Se lanzan las statstasks con un batch cada una
-        //Supongo que acá habría que iniciar el timer.
-        threadPool.launch(batches);
+        //Se crean los Batches a procesar en tareas.
+        List<Batch> batches = toBatch(directory, capacityBatch);
 
-        //Barrera para esperar a todos los workers
+        //Se lanzan las StatsTask, cada una con un Batch asociado.
+        //Supongo que acá habría que iniciar el timer.
+        for (Batch batch : batches) {
+            threadPool.launch(new StatsTask(batch, monitorStatMap));
+        }
+
+        //Se le pide al ThreadPool que, luego de que los StatsWorkers terminen las tareas dadas, estos sean dados de baja.
+        threadPool.stop();
+
+        //Barrera para esperar a que terminen todos los StatsWorkers.
         workerCounter.esperar();
 
         //Obtención de la totalidad de datos (Stats) para realizar la estadística final.
