@@ -5,6 +5,3 @@ abstract public class Task implements Runnable {
 }
 
 //A mí me haría más sentido como una interfaz que como una clase abstracta, pero en la consigna nos piden una clase abstracta
-//public interface Stat extends Runnable {
-//
-//}

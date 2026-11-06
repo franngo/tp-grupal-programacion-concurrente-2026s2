@@ -5,12 +5,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+//Es un monitor. Es la estructura global donde cada StatsWorker carga los datos que obtuvo tras procesar su lote.
+//Es de donde Main va a sacar los datos completos para llevar a cabo la estadística final.
 public class MonitorStatMap {
-    Map<CardType, List<Stat>> stats;
+    Map<CardType, List<Stat>> statsMap;
 
     public MonitorStatMap() {
-        this.stats = new HashMap<>();
-
+        statsMap = new HashMap<CardType, List<Stat>>();
+        statsMap.put(CardType.CLUB, new ArrayList<Stat>());
+        statsMap.put(CardType.HEART, new ArrayList<Stat>());
+        statsMap.put(CardType.DIAMOND, new ArrayList<Stat>());
+        statsMap.put(CardType.SPADE, new ArrayList<Stat>());
     }
 
     synchronized public void addStats(Map<CardType, List<Stat>> statsFromWorker) {
@@ -18,7 +23,7 @@ public class MonitorStatMap {
             CardType cardType = entry.getKey();
             List<Stat> listStats = entry.getValue();
             // Se agregan todos los elementos de la lista del worker a la del monitor segun la carta
-            stats.computeIfAbsent(cardType, key -> new ArrayList<>())
+            statsMap.computeIfAbsent(cardType, key -> new ArrayList<>())
                     .addAll(listStats);
         }
 

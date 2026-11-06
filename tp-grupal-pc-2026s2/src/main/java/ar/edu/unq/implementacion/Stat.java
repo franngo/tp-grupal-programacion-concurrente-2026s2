@@ -1,7 +1,7 @@
 package ar.edu.unq.implementacion;
 
+//Acá se guardan estadísticas relativas a UN solo archivo tras su procesamiento.
 public class Stat {
-    //Acá se guardan estadísticas relativas a UN solo archivo
     CardType cardType;
     int cantidadDeIei;
     long sumaDeIei;

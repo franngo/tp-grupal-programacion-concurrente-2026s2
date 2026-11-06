@@ -22,13 +22,17 @@ public class Main {
         ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers, monitorStatMap, workerCounter);
 
         // Se lanzan las statstasks con un batch cada una
+        //Supongo que acá habría que iniciar el timer.
         threadPool.launch(batches);
+
+        workerCounter.esperar();
 
         // Barrera para esperar a todos los workers
 
         // Calculo final de la media y dispersion
         calculateMedia(monitorStatMap);
         calculateDesviation(monitorStatMap);
+        //recordar lo del timer ya iniciado acá en Main
     }
 
     private static void calculateMedia(MonitorStatMap monitorStatMap) {
