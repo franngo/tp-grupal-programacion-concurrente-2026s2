@@ -3,6 +3,7 @@ package ar.edu.unq.implementacion;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class Main {
 
@@ -25,9 +26,11 @@ public class Main {
         //Supongo que acá habría que iniciar el timer.
         threadPool.launch(batches);
 
+        //Barrera para esperar a todos los workers
         workerCounter.esperar();
 
-        // Barrera para esperar a todos los workers
+        //Obtención de la totalidad de datos (Stats) para realizar la estadística final.
+        Map<CardType, List<Stat>> statsMap = monitorStatMap.getStatsMap();
 
         // Calculo final de la media y dispersion
         calculateMedia(monitorStatMap);

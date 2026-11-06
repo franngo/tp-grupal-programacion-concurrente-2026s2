@@ -29,7 +29,7 @@ public class StatsTask extends Task {
             Stat statDeFile = this.procesarArchivo(file);
 
             //Guardamos la Stat en donde corresponde en el map local.
-            statsMap.get(statDeFile.cardType).add(statDeFile);
+            statsMap.get(statDeFile.getCardType()).add(statDeFile);
         }
 
         //Ahora, ya con el map local con toda la información, movemos esas stats a la estructura de almacenamiento global (monitor).

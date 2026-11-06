@@ -2,10 +2,10 @@ package ar.edu.unq.implementacion;
 
 //Acá se guardan estadísticas relativas a UN solo archivo tras su procesamiento.
 public class Stat {
-    CardType cardType;
-    int cantidadDeIei;
-    long sumaDeIei;
-    long sumaDeCuadradosDeIei;
+    private CardType cardType;
+    private int cantidadDeIei;
+    private long sumaDeIei;
+    private long sumaDeCuadradosDeIei;
 
     public Stat(int cantidadDeIei, long sumaDeIei, long sumaDeCuadradosDeIei, CardType cardType) {
         this.cardType = cardType;
@@ -19,6 +19,20 @@ public class Stat {
         this.cantidadDeIei += stat.cantidadDeIei;
     }
 
-    //y después harán falta getters
+    public CardType getCardType() {
+        return this.cardType;
+    }
+
+    public int getCantidadDeIei() {
+        return this.cantidadDeIei;
+    }
+
+    public long getSumaDeIei() {
+        return this.sumaDeIei;
+    }
+
+    public long getSumaDeCuadradosDeIei() {
+        return this.sumaDeCuadradosDeIei;
+    }
 
 }
