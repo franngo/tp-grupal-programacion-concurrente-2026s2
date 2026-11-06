@@ -69,7 +69,17 @@ public class Main {
     }
 
     private static double calculateDeviation(List<Stat> stats, double media) {
-        return 0;
+        double sumaDeCuadradosDeIeiTotal = 0;
+        double cantidadDeIeiTotal = 0;
+
+        for(Stat stat : stats) {
+            sumaDeCuadradosDeIeiTotal += stat.getSumaDeCuadradosDeIei();
+            cantidadDeIeiTotal += stat.getCantidadDeIei();
+        }
+
+        //raíz cuadrada de ( suma de los ps * (1/suma de los ns) - u al cuadrado )
+        return Math.sqrt((sumaDeCuadradosDeIeiTotal / cantidadDeIeiTotal) - (media * media));
+        //faltaría redondear a 6 dígitos decimales
     }
 
 
