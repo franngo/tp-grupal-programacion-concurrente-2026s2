@@ -12,14 +12,23 @@ public class StatsWorker extends Thread {
 
     @Override
     public void run() {
-        Task task;
-        while (true) {
-            task = buffer.consume();
-            try {
-                task.run();
-            } catch (PoisonException e) {
-                workerCounter.declaraseInactivo();
+        try {
+            Task task;
+            while(true) {
+                task = buffer.consume();
+                task.run(); //Se lleva a cabo la tarea.
             }
+        } catch(PoisonException e) {
+            workerCounter.declaraseInactivo();
         }
+
+//        while (true) {
+//            task = buffer.consume();
+//            try {
+//                task.run();
+//            } catch (PoisonException e) {
+//                workerCounter.declaraseInactivo();
+//            }
+//        }
     }
 }
