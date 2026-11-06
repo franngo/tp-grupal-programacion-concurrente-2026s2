@@ -9,22 +9,27 @@ public class Main {
 
 
     public static void main(String[] args) {
-
-        // directorio de entrada = args[0]
-        // dimensionBuffer = args[1]
-        // cantWorkers = args[2]
-        // dimensionLote = args[3]
-
         //String archivoCSV = "tp-grupal-pc-2026s2/src/main/java/ar/edu/unq/implementacion/poker_csv";
         String directory = args[0];
         int capacityBuffer = Integer.parseInt(args[1]);
         int amountOfWorkers = Integer.parseInt(args[2]);
         int capacityBatch = Integer.parseInt(args[3]);
-        toBatch(directory);
+
+        List<Batch> batches = toBatch(directory, capacityBatch);
+        Buffer buffer = new Buffer(capacityBuffer);
+
+        // Se crea el threapool y se instancian los workers
+        ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers);
+
+        // Se lanzan las statstasks con un batch cada una
+        threadPool.launch(batches);
+
+
+
     }
 
 
-    private static void toBatch(String rutaCarpeta) {
+    private static List<Batch> toBatch(String rutaCarpeta, int capacityBatch) {
         File carpeta = new File(rutaCarpeta);
 
         // Obtener todos los archivos CSV
@@ -37,7 +42,7 @@ public class Main {
         }
         int contadorArchivos = 0;
 
-        int archivosPorLote = 10;
+        int archivosPorLote = capacityBatch;
 
         List<Batch> batches = new ArrayList<>();
 
@@ -56,5 +61,6 @@ public class Main {
             }
             batches.add(batchActual);
         }
+        return batches;
     }
 }

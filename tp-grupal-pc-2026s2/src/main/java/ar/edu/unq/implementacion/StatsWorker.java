@@ -4,7 +4,7 @@ public class StatsWorker extends Thread {
     Buffer buffer;
     PartialStatsMap partialStatsMap;
 
-    public StatsWorker(Buffer buffer, PartialStatsMap partialStatsMap) {
+    public StatsWorker(Buffer buffer) {
         buffer = buffer;
         partialStatsMap = partialStatsMap;
     }
