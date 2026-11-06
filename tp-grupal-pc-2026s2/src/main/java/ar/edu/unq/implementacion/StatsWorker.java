@@ -1,10 +1,14 @@
 package ar.edu.unq.implementacion;
 
+import ar.edu.unq.ejercicio_11.Worker;
+
 public class StatsWorker extends Thread {
     Buffer buffer;
+    WorkerCounter workerCounter;
 
-    public StatsWorker(Buffer buffer) {
-        buffer = buffer;
+    public StatsWorker(Buffer buffer, WorkerCounter workerCounter) {
+        this.buffer = buffer;
+        this.workerCounter = workerCounter;
     }
 
     @Override
@@ -12,7 +16,11 @@ public class StatsWorker extends Thread {
         Task task;
         while (true) {
             task = buffer.consume();
-            task.run();
+            try {
+                task.run();
+            } catch (PoisonException e) {
+                workerCounter.declaraseInactivo();
+            }
         }
     }
 }

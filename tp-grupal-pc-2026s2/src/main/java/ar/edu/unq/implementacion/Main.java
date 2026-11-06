@@ -16,9 +16,10 @@ public class Main {
         List<Batch> batches = toBatch(directory, capacityBatch);
         Buffer buffer = new Buffer(capacityBuffer);
         MonitorStatMap monitorStatMap = new MonitorStatMap();
+        WorkerCounter workerCounter = new WorkerCounter(amountOfWorkers);
 
         // Se crea el threapool y se instancian los workers
-        ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers, monitorStatMap);
+        ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers, monitorStatMap, workerCounter);
 
         // Se lanzan las statstasks con un batch cada una
         threadPool.launch(batches);
