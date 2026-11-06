@@ -1,6 +1,9 @@
 package ar.edu.unq.implementacion;
 
 import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,22 +42,29 @@ public class Main {
         //Obtención de la totalidad de datos (Stats) para realizar la estadística final.
         Map<CardType, List<Stat>> statsMap = monitorStatMap.getStatsMap();
 
-        //Cálculo final de la media y desvío estándar POR PALO y creación del archivo resultados.csv de salida
-        //La primera línea de resultados.csv es el header: "clase,archivos,intervalos,media_us,std_us"
-        for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
-            CardType cardType = entry.getKey();
-            List<Stat> listStats = entry.getValue();
+        File archivoResultados = new File(directory, "resultados.csv");
 
-            //Para el palo actual, vamos a calcular la cantidad de archivos, la cantidad de IEI, la media y el desvío estándar en base a los Stats asociados.
-            long archivos = calculateFiles(listStats);
-            long intervalos = calculateIei(listStats);
-            double media = calculateMedia(listStats, intervalos);
-            double deviation = calculateDeviation(listStats, intervalos, media);
+        //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
+        try (PrintWriter writer = new PrintWriter(new FileWriter(archivoResultados))) {
+            //Cálculo final de la media y desvío estándar POR PALO y creación del archivo resultados.csv de salida
+            //La primera línea de resultados.csv es el header: "clase,archivos,intervalos,media_us,std_us"
+            for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
+                CardType cardType = entry.getKey();
+                List<Stat> listStats = entry.getValue();
 
-            //agregar la línea al archivo correspondiente con los datos de este palo (formato: clase,archivos,intervalos,media_us,std_us)
+                //Para el palo actual, vamos a calcular la cantidad de archivos, la cantidad de IEI, la media y el desvío estándar en base a los Stats asociados.
+                long archivos = calculateFiles(listStats);
+                long intervalos = calculateIei(listStats);
+                double media = calculateMedia(listStats, intervalos);
+                double deviation = calculateDeviation(listStats, intervalos, media);
+
+                //agregar la línea al archivo correspondiente con los datos de este palo (formato: clase,archivos,intervalos,media_us,std_us)
+            }
+
+            //recordar lo de parar el timer ya iniciado acá en Main
+        } catch(IOException e) {
+
         }
-
-        //recordar lo de parar el timer ya iniciado acá en Main
     }
 
     private static List<Batch> toBatch(String rutaCarpeta, int capacityBatch) {
