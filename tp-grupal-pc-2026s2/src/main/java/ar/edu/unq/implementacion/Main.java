@@ -47,7 +47,10 @@ public class Main {
         //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
         try (PrintWriter writer = new PrintWriter(new FileWriter(archivoResultados))) {
             //Cálculo final de la media y desvío estándar POR PALO y creación del archivo resultados.csv de salida
-            //La primera línea de resultados.csv es el header: "clase,archivos,intervalos,media_us,std_us"
+
+            //La primera línea de resultados.csv es el header
+            writer.println("clase,archivos,intervalos,media_us,std_us");
+
             for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
                 CardType cardType = entry.getKey();
                 List<Stat> listStats = entry.getValue();
@@ -58,12 +61,24 @@ public class Main {
                 double media = calculateMedia(listStats, intervalos);
                 double deviation = calculateDeviation(listStats, intervalos, media);
 
-                //agregar la línea al archivo correspondiente con los datos de este palo (formato: clase,archivos,intervalos,media_us,std_us)
+                //Agregamos la línea a resultados.csv con los datos de este palo (con el formato: clase,archivos,intervalos,media_us,std_us)
+
+                //Hacemos el formateo de los doubles a 6 decimales exactos.
+                String mediaFormateada = String.format(java.util.Locale.US, "%.6f", media);
+                String deviationFormateada = String.format(java.util.Locale.US, "%.6f", deviation);
+
+                writer.printf(java.util.Locale.US, "%s,%d,%d,%s,%s%n",
+                        cardType.name().toLowerCase(),
+                        archivos,
+                        intervalos,
+                        mediaFormateada,
+                        deviationFormateada
+                );
             }
 
-            //recordar lo de parar el timer ya iniciado acá en Main
+            //recordar lo de parar el timer ya iniciado acá en Main ¿¿Dónde hay que anunciar ese tiempo?? ¿Un console.log?
         } catch(IOException e) {
-
+            throw new RuntimeException("Error al crear o escribir el archivo de salida resultados.csv");
         }
     }
 
