@@ -39,25 +39,28 @@ public class Main {
         //Obtención de la totalidad de datos (Stats) para realizar la estadística final.
         Map<CardType, List<Stat>> statsMap = monitorStatMap.getStatsMap();
 
-        //Cálculo final de la media y desvío estándar POR PALO
+        //Cálculo final de la media y desvío estándar POR PALO y creación del archivo resultados.csv de salida
+        //La primera línea de resultados.csv es el header: "clase,archivos,intervalos,media_us,std_us"
         for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
             CardType cardType = entry.getKey();
             List<Stat> listStats = entry.getValue();
 
             //Para el palo actual, vamos a calcular la media y el desvío estándar en base a los Stats asociados.
-            calculateMedia();
-            calculateDeviation();
+            double media = calculateMedia(listStats);
+            double deviation = calculateDeviation(listStats, media);
+
+            //agregar la línea al archivo correspondiente con los datos de este palo (formato: clase,archivos,intervalos,media_us,std_us)
         }
 
         //recordar lo de parar el timer ya iniciado acá en Main
     }
 
-    private static void calculateMedia() {
-
+    private static double calculateMedia(List<Stat> stats) {
+        return 0;
     }
 
-    private static void calculateDeviation() {
-
+    private static double calculateDeviation(List<Stat> stats, double media) {
+        return 0;
     }
 
 

@@ -57,8 +57,8 @@ public class StatsTask extends Task {
 
             //en estas variables es donde vamos a acumular los datos tras ek procesamiento de los IEI.
             int cantidadDeIei = 0;
-            long sumaDeIei = 0L;
-            long sumaDeCuadradosDeIei = 0L;
+            double sumaDeIei = 0;
+            double sumaDeCuadradosDeIei = 0;
 
             //acá vamos a guardar el timestamp "actual" para el cálculo del IEI
             long timestampLineaActual;

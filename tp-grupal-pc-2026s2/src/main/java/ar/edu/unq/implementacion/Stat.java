@@ -4,10 +4,10 @@ package ar.edu.unq.implementacion;
 public class Stat {
     private CardType cardType;
     private int cantidadDeIei;
-    private long sumaDeIei;
-    private long sumaDeCuadradosDeIei;
+    private double sumaDeIei;
+    private double sumaDeCuadradosDeIei;
 
-    public Stat(int cantidadDeIei, long sumaDeIei, long sumaDeCuadradosDeIei, CardType cardType) {
+    public Stat(int cantidadDeIei, double sumaDeIei, double sumaDeCuadradosDeIei, CardType cardType) {
         this.cardType = cardType;
         this.cantidadDeIei = cantidadDeIei;
         this.sumaDeIei = sumaDeIei;
@@ -27,11 +27,11 @@ public class Stat {
         return this.cantidadDeIei;
     }
 
-    public long getSumaDeIei() {
+    public double getSumaDeIei() {
         return this.sumaDeIei;
     }
 
-    public long getSumaDeCuadradosDeIei() {
+    public double getSumaDeCuadradosDeIei() {
         return this.sumaDeCuadradosDeIei;
     }
 
