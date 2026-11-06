@@ -4,9 +4,11 @@ import java.util.List;
 
 public class ThreadPool {
     Buffer buffer;
+    MonitorStatMap monitorStatMap;
 
-    public ThreadPool(Buffer buffer,int cantWorkers) {
+    public ThreadPool(Buffer buffer,int cantWorkers, MonitorStatMap monitorStatMap) {
         this.buffer = buffer;
+        this.monitorStatMap = monitorStatMap;
         createWorkers(cantWorkers);
 
     }
@@ -20,7 +22,7 @@ public class ThreadPool {
 
     public synchronized void launch(List<Batch> batches) {
         for (Batch batch : batches) {
-            buffer.produce(new StatsTask(batch));
+            buffer.produce(new StatsTask(batch, this.monitorStatMap));
         }
     }
 }

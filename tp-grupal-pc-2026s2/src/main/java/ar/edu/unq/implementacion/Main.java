@@ -6,8 +6,6 @@ import java.util.List;
 
 public class Main {
 
-
-
     public static void main(String[] args) {
         //String archivoCSV = "tp-grupal-pc-2026s2/src/main/java/ar/edu/unq/implementacion/poker_csv";
         String directory = args[0];
@@ -17,14 +15,26 @@ public class Main {
 
         List<Batch> batches = toBatch(directory, capacityBatch);
         Buffer buffer = new Buffer(capacityBuffer);
+        MonitorStatMap monitorStatMap = new MonitorStatMap();
 
         // Se crea el threapool y se instancian los workers
-        ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers);
+        ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers, monitorStatMap);
 
         // Se lanzan las statstasks con un batch cada una
         threadPool.launch(batches);
 
+        // Barrera para esperar a todos los workers
 
+        // Calculo final de la media y dispersion
+        calculateMedia(monitorStatMap);
+        calculateDesviation(monitorStatMap);
+    }
+
+    private static void calculateMedia(MonitorStatMap monitorStatMap) {
+
+    }
+
+    private static void calculateDesviation(MonitorStatMap monitorStatMap) {
 
     }
 
