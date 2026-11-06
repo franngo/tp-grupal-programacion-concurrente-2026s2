@@ -56,7 +56,16 @@ public class Main {
     }
 
     private static double calculateMedia(List<Stat> stats) {
-        return 0;
+        double sumaDeIeiTotal = 0;
+        double cantidadDeIeiTotal = 0;
+
+        for(Stat stat : stats) {
+            sumaDeIeiTotal += stat.getSumaDeIei();
+            cantidadDeIeiTotal += stat.getCantidadDeIei();
+        }
+
+        return sumaDeIeiTotal / cantidadDeIeiTotal;
+        //faltaría redondear a 6 dígitos decimales
     }
 
     private static double calculateDeviation(List<Stat> stats, double media) {
