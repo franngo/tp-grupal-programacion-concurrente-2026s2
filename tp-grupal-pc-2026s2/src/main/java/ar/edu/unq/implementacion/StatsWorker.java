@@ -21,14 +21,5 @@ public class StatsWorker extends Thread {
         } catch(PoisonException e) {
             workerCounter.declaraseInactivo();
         }
-
-//        while (true) {
-//            task = buffer.consume();
-//            try {
-//                task.run();
-//            } catch (PoisonException e) {
-//                workerCounter.declaraseInactivo();
-//            }
-//        }
     }
 }

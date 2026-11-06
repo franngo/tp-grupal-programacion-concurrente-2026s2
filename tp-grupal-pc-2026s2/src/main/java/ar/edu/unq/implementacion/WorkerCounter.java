@@ -9,7 +9,7 @@ public class WorkerCounter {
     }
 
     public synchronized void esperar() {
-        while(!puedeRealizarEstadistica()) {
+        while(!puedeContinuar()) {
             try {
                 wait();
             } catch (InterruptedException e) {
@@ -27,7 +27,7 @@ public class WorkerCounter {
         }
     }
 
-    private boolean puedeRealizarEstadistica() {
+    private boolean puedeContinuar() {
         return cantWorkersActivos == 0;
     }
 }

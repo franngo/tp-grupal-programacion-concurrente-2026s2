@@ -14,11 +14,6 @@ public class Stat {
         this.sumaDeCuadradosDeIei = sumaDeCuadradosDeIei;
     }
 
-    public void increment(Stat stat) {
-        this.sumaDeIei += stat.sumaDeIei;
-        this.cantidadDeIei += stat.cantidadDeIei;
-    }
-
     public CardType getCardType() {
         return this.cardType;
     }

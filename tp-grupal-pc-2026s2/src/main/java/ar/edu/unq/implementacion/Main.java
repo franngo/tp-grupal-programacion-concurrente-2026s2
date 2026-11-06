@@ -24,7 +24,7 @@ public class Main {
         //Se crea el ThreadPool y se instancian los StatsWorkers.
         ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers, monitorStatMap, workerCounter);
 
-        //Se crean los Batches a procesar en tareas.
+        //Se crean los Batches a procesar.
         List<Batch> batches = toBatch(directory, capacityBatch);
 
         //Se lanzan las StatsTask, cada una con un Batch asociado.
@@ -130,8 +130,8 @@ public class Main {
 
         return cantidadDeIeiTotal;
     }
-    //Como antes ya calculé la cantidad de IEI total entre todos los Stats, la paso por parámetro así no tengo que calcularla de vuelta.
 
+    //Como antes ya calculé la cantidad de IEI total entre todos los Stats del palo, la paso por parámetro así no tengo que calcularla de vuelta.
     private static double calculateMedia(List<Stat> stats, long cantidadDeIeiTotal) {
         double sumaDeIeiTotal = 0;
 

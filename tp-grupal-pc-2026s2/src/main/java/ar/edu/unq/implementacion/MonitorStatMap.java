@@ -26,9 +26,6 @@ public class MonitorStatMap {
             //Se agregan todos los Stats de la lista de un cierto palo a la lista de un cierto palo del monitor.
             statsMap.get(cardType).addAll(listStats);
         }
-
-        // Duda, se podria tener stats que sea Map<CardType, Stat> y que se sume a esa Stat los datos segun
-        // corresponda, pero no se si afecta a la media total, o si tambien es demasiado trabajo para el monitor
     }
 
     public synchronized Map<CardType, List<Stat>> getStatsMap() {
