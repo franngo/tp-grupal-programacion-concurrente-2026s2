@@ -45,51 +45,17 @@ public class Main {
             CardType cardType = entry.getKey();
             List<Stat> listStats = entry.getValue();
 
-            //Para el palo actual, vamos a calcular la media y el desvío estándar en base a los Stats asociados.
-            double media = calculateMedia(listStats);
-            double deviation = calculateDeviation(listStats, media);
+            //Para el palo actual, vamos a calcular la cantidad de archivos, la cantidad de IEI, la media y el desvío estándar en base a los Stats asociados.
+            long archivos = calculateFiles(listStats);
+            long intervalos = calculateIei(listStats);
+            double media = calculateMedia(listStats, intervalos);
+            double deviation = calculateDeviation(listStats, intervalos, media);
 
             //agregar la línea al archivo correspondiente con los datos de este palo (formato: clase,archivos,intervalos,media_us,std_us)
         }
 
         //recordar lo de parar el timer ya iniciado acá en Main
     }
-
-    private static double calculateMedia(List<Stat> stats) {
-        double sumaDeIeiTotal = 0;
-        double cantidadDeIeiTotal = 0;
-
-        for(Stat stat : stats) {
-            sumaDeIeiTotal += stat.getSumaDeIei();
-            cantidadDeIeiTotal += stat.getCantidadDeIei();
-        }
-
-        //Manejo de caso borde donde no había ningún IEI para ese palo.
-        if (cantidadDeIeiTotal == 0) return 0.0;
-
-        //suma de todos los ms / suma de todos los ns , siendo m la suma de los IEI de un Stat y n la cantidad de IEI de un Stat.
-        return sumaDeIeiTotal / cantidadDeIeiTotal;
-        //faltaría redondear a 6 dígitos decimales
-    }
-
-    private static double calculateDeviation(List<Stat> stats, double media) {
-        double sumaDeCuadradosDeIeiTotal = 0;
-        double cantidadDeIeiTotal = 0;
-
-        for(Stat stat : stats) {
-            sumaDeCuadradosDeIeiTotal += stat.getSumaDeCuadradosDeIei();
-            cantidadDeIeiTotal += stat.getCantidadDeIei();
-        }
-
-        //Manejo de caso borde donde no había ningún IEI para ese palo.
-        if (cantidadDeIeiTotal == 0) return 0.0;
-
-        /*raíz cuadrada de ( suma de todos los ps / suma de todos los ns - u al cuadrado ), siendo u la media calculada anteriormente,
-        p la suma de cuadrados de los IEI de un Stat y n la cantidad de IEI de un Stat.*/
-        return Math.sqrt((sumaDeCuadradosDeIeiTotal / cantidadDeIeiTotal) - (media * media));
-        //faltaría redondear a 6 dígitos decimales
-    }
-
 
     private static List<Batch> toBatch(String rutaCarpeta, int capacityBatch) {
         File carpeta = new File(rutaCarpeta);
@@ -125,4 +91,51 @@ public class Main {
         }
         return batches;
     }
+
+    private static long calculateFiles(List<Stat> stats) {
+        return stats.size();
+    }
+
+    private static long calculateIei(List<Stat> stats) {
+        long cantidadDeIeiTotal = 0;
+
+        for(Stat stat : stats) {
+            cantidadDeIeiTotal += stat.getCantidadDeIei();
+        }
+
+        return cantidadDeIeiTotal;
+    }
+    //Como antes ya calculé la cantidad de IEI total entre todos los Stats, la paso por parámetro así no tengo que calcularla de vuelta.
+
+    private static double calculateMedia(List<Stat> stats, long cantidadDeIeiTotal) {
+        double sumaDeIeiTotal = 0;
+
+        for(Stat stat : stats) {
+            sumaDeIeiTotal += stat.getSumaDeIei();
+        }
+
+        //Manejo de caso borde donde no había ningún IEI para ese palo.
+        if (cantidadDeIeiTotal == 0) return 0.0;
+
+        //suma de todos los ms / suma de todos los ns , siendo m la suma de los IEI de un Stat y n la cantidad de IEI de un Stat.
+        return sumaDeIeiTotal / cantidadDeIeiTotal;
+        //faltaría redondear a 6 dígitos decimales
+    }
+
+    private static double calculateDeviation(List<Stat> stats, long cantidadDeIeiTotal, double media) {
+        double sumaDeCuadradosDeIeiTotal = 0;
+
+        for(Stat stat : stats) {
+            sumaDeCuadradosDeIeiTotal += stat.getSumaDeCuadradosDeIei();
+        }
+
+        //Manejo de caso borde donde no había ningún IEI para ese palo.
+        if (cantidadDeIeiTotal == 0) return 0.0;
+
+        /*raíz cuadrada de ( suma de todos los ps / suma de todos los ns - u al cuadrado ), siendo u la media calculada anteriormente,
+        p la suma de cuadrados de los IEI de un Stat y n la cantidad de IEI de un Stat.*/
+        return Math.sqrt((sumaDeCuadradosDeIeiTotal / cantidadDeIeiTotal) - (media * media));
+        //faltaría redondear a 6 dígitos decimales
+    }
+
 }
