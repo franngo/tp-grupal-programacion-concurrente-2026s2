@@ -39,17 +39,24 @@ public class Main {
         //Obtención de la totalidad de datos (Stats) para realizar la estadística final.
         Map<CardType, List<Stat>> statsMap = monitorStatMap.getStatsMap();
 
-        // Calculo final de la media y dispersion
-        calculateMedia(monitorStatMap);
-        calculateDesviation(monitorStatMap);
-        //recordar lo del timer ya iniciado acá en Main
+        //Cálculo final de la media y desvío estándar POR PALO
+        for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
+            CardType cardType = entry.getKey();
+            List<Stat> listStats = entry.getValue();
+
+            //Para el palo actual, vamos a calcular la media y el desvío estándar en base a los Stats asociados.
+            calculateMedia();
+            calculateDeviation();
+        }
+
+        //recordar lo de parar el timer ya iniciado acá en Main
     }
 
-    private static void calculateMedia(MonitorStatMap monitorStatMap) {
+    private static void calculateMedia() {
 
     }
 
-    private static void calculateDesviation(MonitorStatMap monitorStatMap) {
+    private static void calculateDeviation() {
 
     }
 

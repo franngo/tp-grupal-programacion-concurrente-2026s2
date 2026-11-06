@@ -1,9 +1,5 @@
 package ar.edu.unq.implementacion;
 
-import ar.edu.unq.implementacion.PoisonPill;
-
-import java.util.List;
-
 public class ThreadPool {
     Buffer buffer;
     MonitorStatMap monitorStatMap;
