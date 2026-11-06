@@ -64,6 +64,10 @@ public class Main {
             cantidadDeIeiTotal += stat.getCantidadDeIei();
         }
 
+        //Manejo de caso borde donde no había ningún IEI para ese palo.
+        if (cantidadDeIeiTotal == 0) return 0.0;
+
+        //suma de todos los ms / suma de todos los ns , siendo m la suma de los IEI de un Stat y n la cantidad de IEI de un Stat.
         return sumaDeIeiTotal / cantidadDeIeiTotal;
         //faltaría redondear a 6 dígitos decimales
     }
@@ -77,7 +81,11 @@ public class Main {
             cantidadDeIeiTotal += stat.getCantidadDeIei();
         }
 
-        //raíz cuadrada de ( suma de los ps * (1/suma de los ns) - u al cuadrado )
+        //Manejo de caso borde donde no había ningún IEI para ese palo.
+        if (cantidadDeIeiTotal == 0) return 0.0;
+
+        /*raíz cuadrada de ( suma de todos los ps / suma de todos los ns - u al cuadrado ), siendo u la media calculada anteriormente,
+        p la suma de cuadrados de los IEI de un Stat y n la cantidad de IEI de un Stat.*/
         return Math.sqrt((sumaDeCuadradosDeIeiTotal / cantidadDeIeiTotal) - (media * media));
         //faltaría redondear a 6 dígitos decimales
     }
