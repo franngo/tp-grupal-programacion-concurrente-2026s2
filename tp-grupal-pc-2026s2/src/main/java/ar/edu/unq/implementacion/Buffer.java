@@ -21,7 +21,7 @@ public class Buffer {
         }
         Task aDevolver = buffer[primeraParaConsumir];
         primeraParaConsumir = next(primeraParaConsumir);
-        notify();
+        notifyAll();
         return aDevolver;
     }
 
@@ -35,7 +35,7 @@ public class Buffer {
         }
         buffer[proximaLibre] = dato;
         proximaLibre = next(proximaLibre);
-        notify();
+        notifyAll();
     }
 
     private boolean puedeConsumir() {
