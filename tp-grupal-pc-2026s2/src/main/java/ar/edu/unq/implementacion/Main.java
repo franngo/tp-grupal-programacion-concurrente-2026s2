@@ -11,6 +11,7 @@ import java.util.Map;
 public class Main {
 
     public static void main(String[] args) {
+        System.out.println("Iniciando el programa...");
         //String archivoCSV = "tp-grupal-pc-2026s2/src/main/java/ar/edu/unq/implementacion/poker_csv";
         String directory = args[0];
         int capacityBuffer = Integer.parseInt(args[1]);
@@ -42,7 +43,19 @@ public class Main {
         //Obtención de la totalidad de datos (Stats) para realizar la estadística final.
         Map<CardType, List<Stat>> statsMap = monitorStatMap.getStatsMap();
 
-        File archivoResultados = new File(directory, "resultados.csv");
+
+        File carpetaPadre = new File(directory).getAbsoluteFile().getParentFile();
+        File carpetaResultados = new File(carpetaPadre, "resultados");
+
+        System.out.println(carpetaResultados.getAbsolutePath());
+        System.out.println(carpetaPadre.getAbsolutePath());
+
+        //mkdirs() crea la carpeta si no existe (devuelve false si ya existía, así que verificamos con isDirectory()).
+        if (!carpetaResultados.mkdirs() && !carpetaResultados.isDirectory()) {
+            throw new RuntimeException("No se pudo crear la carpeta de resultados: " + carpetaResultados.getAbsolutePath());
+        }
+
+        File archivoResultados = new File(carpetaResultados, "resultados.csv");
 
         //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
         try (PrintWriter writer = new PrintWriter(new FileWriter(archivoResultados))) {
