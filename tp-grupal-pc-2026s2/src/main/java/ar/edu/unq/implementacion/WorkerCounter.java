@@ -1,6 +1,6 @@
 package ar.edu.unq.implementacion;
 
-//Es un monitor
+//Es un monitor. Su función es que el Main se quede bloqueado esperando acá hasta que todos los StatsWorkers se declaren como inactivos.
 public class WorkerCounter {
     private int cantWorkersActivos;
 
@@ -8,16 +8,15 @@ public class WorkerCounter {
         this.cantWorkersActivos = cantWorkers;
     }
 
-    public synchronized void realizarEstadisticaFinal() {
-        while(!puedeRealizarEstadistica()) {
+    public synchronized void esperar() {
+        while(!puedeContinuar()) {
             try {
                 wait();
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
             }
         }
-        //realización de la estadística final
-        //recordar lo del timer ya iniciado en Main
+        //termina su espera y puede continuar su ejecución por fuera de este method.
     }
 
     //lo que haría un Worker tras tomarse una PoisonPill
@@ -28,7 +27,7 @@ public class WorkerCounter {
         }
     }
 
-    private boolean puedeRealizarEstadistica() {
+    private boolean puedeContinuar() {
         return cantWorkersActivos == 0;
     }
 }

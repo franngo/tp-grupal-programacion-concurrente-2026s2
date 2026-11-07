@@ -1,6 +1,5 @@
 package ar.edu.unq.implementacion;
 
-import javax.management.monitor.Monitor;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -10,10 +9,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+//Calcula una Stat para cada File del Batch asociado, para la cual calcula cantidad de IEI, suma de los IEI, y suma de los cuadrados de los IEI.
+//Al tener todas esas stats, las guarda en un MonitorStatMap, que es una estructura de almacenamiento.
 public class StatsTask extends Task {
-    //PartialStat partialStat = new PartialStat(); No sé bien cómo se usa esta estructura. De momento, la comento.
-    // Debe tener una variable para guardar el resultado parcial luego que se ejecuta run()
-
     Batch batch;
     MonitorStatMap monitorStats;
 
@@ -22,19 +20,20 @@ public class StatsTask extends Task {
         this.monitorStats = monitorStatMap;
     }
 
+    @Override
     public void run() {
-        // Procesar lote, y guardar en estructura segun corresponda
-        // el tipo de archivo del lote
+        //Procesamos el lote y guardamos cada Stat obtenida en un map local en donde corresponde.
 
         Map<CardType, List<Stat>> statsMap = this.estructuraDatosIntermedia();
 
         for (File file : batch.files()) {
             Stat statDeFile = this.procesarArchivo(file);
 
-            //guardar el Stat en estructura local (en donde corresponde según su palo, el cual podemos saber en base a fileName)
-            statsMap.get(statDeFile.cardType).add(statDeFile);
+            //Guardamos la Stat en donde corresponde en el map local.
+            statsMap.get(statDeFile.getCardType()).add(statDeFile);
         }
-        //guardar toda la estructura local en la estructura global (monitor)
+
+        //Ahora, ya con el map local con toda la información, movemos esas stats a la estructura de almacenamiento global (monitor).
         this.monitorStats.addStats(statsMap);
 
     }
@@ -42,8 +41,9 @@ public class StatsTask extends Task {
     public Stat procesarArchivo(File archivo) {
         //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
         try (BufferedReader br = new BufferedReader(new FileReader(archivo))) {
-            String linea;
             CardType card = CardType.toCardType((archivo.getName()));
+
+            String linea;
             //Descartamos el encabezado
             String encabezado = br.readLine();
 
@@ -57,8 +57,8 @@ public class StatsTask extends Task {
 
             //en estas variables es donde vamos a acumular los datos tras ek procesamiento de los IEI.
             int cantidadDeIei = 0;
-            long sumaDeIei = 0L;
-            long sumaDeCuadradosDeIei = 0L;
+            double sumaDeIei = 0;
+            double sumaDeCuadradosDeIei = 0;
 
             //acá vamos a guardar el timestamp "actual" para el cálculo del IEI
             long timestampLineaActual;
@@ -73,7 +73,7 @@ public class StatsTask extends Task {
 
                 iei = timestampLineaActual - timestampLineaAnterior;
 
-                // Acumular los datos (suma, cantidad, suma de cuadrados)
+                //Acumular los datos (suma, cantidad, suma de cuadrados)
                 cantidadDeIei++;
                 sumaDeIei += iei;
                 sumaDeCuadradosDeIei += (iei * iei);
@@ -81,11 +81,11 @@ public class StatsTask extends Task {
                 timestampLineaAnterior = timestampLineaActual;
             }
 
-            return new Stat(cantidadDeIei, sumaDeIei, sumaDeCuadradosDeIei,card);
+            return new Stat(cantidadDeIei, sumaDeIei, sumaDeCuadradosDeIei, card);
 
         } catch (IOException e) {
             e.printStackTrace();
-            throw new RuntimeException("Error al leer el archivo");
+            throw new RuntimeException("Error al leer el archivo.");
         }
     }
 
