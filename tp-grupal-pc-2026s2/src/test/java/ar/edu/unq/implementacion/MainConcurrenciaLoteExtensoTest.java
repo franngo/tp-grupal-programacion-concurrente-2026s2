@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // Atencion, el siguiente test exige al procesador.
-
+// Se procesan 60 archivos por cada clase de carta, de 10.000 eventos cada uno.
 
 /*
  * QUÉ SE INTENTA TESTEAR
@@ -40,13 +40,12 @@ import org.junit.jupiter.api.io.TempDir;
  *   pueden aparecer solo en algunas ejecuciones. TODAS las repeticiones se
  *   verifican contra la referencia (también las descartadas).
  *
- * CÓMO SE MIDE Y SE PROCESAN LOS DATOS (esto va documentado en el informe)
+ * CÓMO SE MIDE Y SE PROCESAN LOS DATOS
  * ------------------------------------------------------------------------
- * - Todas las ejecuciones corren dentro de la MISMA JVM (la del test), como
- *   pide el enunciado: así el warm-up de la JVM (carga de clases, JIT) se nota
+ * - Todas las ejecuciones corren dentro de la MISMA JVM (la del test),
+ * así el warm-up de la JVM (carga de clases, JIT) se nota
  *   en las primeras corridas, que son justamente las que se descartan. El
- *   tiempo medido es el de Main.main(...). Se supone que Main no depende de
- *   estado estático entre llamadas y no llama a System.exit.
+ *   tiempo medido es el de Main.main(...).
  * - Cada combinación (buffer, lote, workers) se ejecuta REPETICIONES veces.
  * - Se DESCARTAN las primeras DESCARTADAS corridas de cada combinación
  *   (calentamiento: caché de archivos del SO, frecuencia de la CPU, etc.) y
@@ -56,15 +55,13 @@ import org.junit.jupiter.api.io.TempDir;
  * - En cada repetición las combinaciones se recorren en orden aleatorio, para
  *   que la deriva de la máquina (temperatura, otros procesos) afecte a todas
  *   por igual.
- * - TODAS las pruebas deben correrse en el mismo equipo. El test imprime y
- *   guarda los datos del hardware (micro, memoria, SO) para el informe.
+ *
  *
  * QUÉ GENERA (carpeta target/evaluacion)
  * --------------------------------------
  * - entorno.txt         : hardware, SO, Java y parámetros de la medición.
  * - tiempos_crudos.csv  : cada corrida individual (marcando las descartadas).
  * - resumen.csv         : media, mediana, desvío y speedup por combinación.
- * Por consola solo se muestra el entorno y el avance de las repeticiones.
  */
 class MainConcurrenciaLoteExtensoTest {
 
@@ -204,8 +201,7 @@ class MainConcurrenciaLoteExtensoTest {
     }
 
     /**
-     * Archivos e intervalos deben ser iguales; media y desvío, iguales con una
-     * tolerancia pequeña (el orden de suma puede cambiar los últimos decimales).
+     * Archivos e intervalos deben ser iguales; media y desvío
      */
     private static void compararConReferencia(Map<String, String[]> esperado, Map<String, String[]> actual,
                                               int buffer, int workers, int batch) {
