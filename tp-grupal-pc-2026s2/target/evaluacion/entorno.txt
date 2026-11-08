@@ -1,0 +1,13 @@
+Microprocesador: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz
+Núcleos lógicos disponibles para la JVM: 16
+Memoria RAM total: 31.26 GiB
+Memoria RAM libre al iniciar el test: 21.58 GiB
+Sistema operativo: Debian GNU/Linux 13 (trixie) (kernel 6.12.115+deb13.1-amd64)
+Arquitectura: amd64
+Java: 21.0.11 (OpenJDK 64-Bit Server VM)
+Todas las corridas se ejecutan en la misma JVM (el warm-up queda en las corridas descartadas)
+Heap máximo por defecto de la JVM: 8004 MiB
+Buffers probados: [2, 4, 6, 8, 10, 12]
+Tamaños de lote probados: [1, 16, 32, 64, 130]
+Cantidades de workers probadas: [1, 4, 8, 16]
+Corridas por combinación: 30 (se descartan las primeras 10; se promedian las 20 restantes)
