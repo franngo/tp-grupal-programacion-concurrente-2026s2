@@ -2,10 +2,16 @@ package ar.edu.unq.implementacion;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintStream;
+import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.stream.*;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -28,40 +34,62 @@ import org.junit.jupiter.api.io.TempDir;
  * POR QUÉ SE REPITE CADA MEDICIÓN
  * -------------------------------
  * - Una sola ejecución tiene ruido (planificador del SO, otros procesos,
- *   frecuencia de la CPU). Repitiendo se puede usar la mediana y medir el desvío
- *   para saber cuánto confiar en el número.
+ *   frecuencia de la CPU, caché de archivos del SO). Repitiendo se puede
+ *   promediar y medir el desvío para saber cuánto confiar en el número.
  * - Los errores de concurrencia (carreras, deadlocks) no son determinísticos:
- *   pueden aparecer solo en algunas ejecuciones. Cada repetición se verifica,
- *   así que más repeticiones aumentan la chance de detectarlos.
+ *   pueden aparecer solo en algunas ejecuciones. TODAS las repeticiones se
+ *   verifican contra la referencia (también las descartadas).
  *
- * CÓMO SE MIDE
- * ------------
- * - Cada ejecución corre en una JVM nueva, para que todas partan igual.
- * - Para cada buffer, las combinaciones de lote y workers se repiten en orden
- *   aleatorio, para que la deriva de la máquina afecte a todas por igual.
- * - Al final se imprime una tabla con todos los datos.
+ * CÓMO SE MIDE Y SE PROCESAN LOS DATOS (esto va documentado en el informe)
+ * ------------------------------------------------------------------------
+ * - Todas las ejecuciones corren dentro de la MISMA JVM (la del test), como
+ *   pide el enunciado: así el warm-up de la JVM (carga de clases, JIT) se nota
+ *   en las primeras corridas, que son justamente las que se descartan. El
+ *   tiempo medido es el de Main.main(...). Se supone que Main no depende de
+ *   estado estático entre llamadas y no llama a System.exit.
+ * - Cada combinación (buffer, lote, workers) se ejecuta REPETICIONES veces.
+ * - Se DESCARTAN las primeras DESCARTADAS corridas de cada combinación
+ *   (calentamiento: caché de archivos del SO, frecuencia de la CPU, etc.) y
+ *   se PROMEDIAN las restantes. Con esas mismas corridas se calcula también el
+ *   desvío estándar muestral (n-1) y, como dato extra, la mediana.
+ * - Speedup = media con 1 worker / media con N workers (mismo buffer y lote).
+ * - En cada repetición las combinaciones se recorren en orden aleatorio, para
+ *   que la deriva de la máquina (temperatura, otros procesos) afecte a todas
+ *   por igual.
+ * - TODAS las pruebas deben correrse en el mismo equipo. El test imprime y
+ *   guarda los datos del hardware (micro, memoria, SO) para el informe.
+ *
+ * QUÉ GENERA (carpeta target/evaluacion)
+ * --------------------------------------
+ * - entorno.txt         : hardware, SO, Java y parámetros de la medición.
+ * - tiempos_crudos.csv  : cada corrida individual (marcando las descartadas).
+ * - resumen.csv         : media, mediana, desvío y speedup por combinación.
+ * Por consola solo se muestra el entorno y el avance de las repeticiones.
  */
 class MainConcurrenciaLoteExtensoTest {
 
     private static final Path ORIGEN =
             Paths.get("src/test/java/ar/edu/unq/implementacion/poker_csv_large");
 
+    private static final Path SALIDA = Paths.get("target", "evaluacion");
+
     private static final int TIMEOUT_SEGUNDOS = 30;
-    private static final String PREFIJO_TIEMPO = "TIEMPO_NS=";
 
     private static final int[] TAMANOS_BUFFER = {2, 4, 6, 8, 10, 12};
     private static final int[] TAMANOS_LOTE = {1, 16, 32, 64, 130};
     private static final int[] CANTIDAD_WORKERS = {1, 4, 8, 16};
-    private static final int REPETICIONES = 10;
+
+    /** Corridas totales por combinación (incluye las descartadas). */
+    private static final int REPETICIONES = 30;
+    /** Primeras corridas de cada combinación que se descartan (calentamiento). */
+    private static final int DESCARTADAS = 10;
 
     // Colores ANSI de la consola (se desactivan si existe la variable NO_COLOR)
     private static final boolean COLORES = System.getenv("NO_COLOR") == null;
     private static final String RESET = "\u001B[0m";
     private static final String NEGRITA = "\u001B[1m";
     private static final String MAGENTA = "\u001B[35m"; // buffer
-    private static final String CIAN = "\u001B[36m";    // workers
-    private static final String AMARILLO = "\u001B[33m"; // batch
-    private static final String VERDE = "\u001B[32m";   // tiempos
+    private static final String GRIS = "\u001B[90m";    // corridas descartadas
 
     @TempDir
     Path tmp;
@@ -84,29 +112,20 @@ class MainConcurrenciaLoteExtensoTest {
         final int buffer;
         final int batch;
         final int workers;
-        final double medianaMs;
         final double mediaMs;
+        final double medianaMs;
         final double desvioMs;
+        final double speedup;
 
-        FilaFinal(int buffer, int batch, int workers, double medianaMs, double mediaMs, double desvioMs) {
+        FilaFinal(int buffer, int batch, int workers, double mediaMs, double medianaMs,
+                  double desvioMs, double speedup) {
             this.buffer = buffer;
             this.batch = batch;
             this.workers = workers;
-            this.medianaMs = medianaMs;
             this.mediaMs = mediaMs;
+            this.medianaMs = medianaMs;
             this.desvioMs = desvioMs;
-        }
-    }
-
-    /**
-     * Programa que se lanza en cada JVM nueva: corre el Main, mide solo su
-     * duración (sin el arranque de la JVM) e imprime el tiempo en la última línea.
-     */
-    public static class Lanzador {
-        public static void main(String[] args) throws Exception {
-            long inicio = System.nanoTime();
-            Main.main(args);
-            System.out.println(PREFIJO_TIEMPO + (System.nanoTime() - inicio));
+            this.speedup = speedup;
         }
     }
 
@@ -124,42 +143,53 @@ class MainConcurrenciaLoteExtensoTest {
     }
 
     /**
-     * Corre el Main en una JVM nueva (con timeout) y devuelve las filas de
-     * resultados.csv y el tiempo que tardó. La salida del Main solo se muestra si falla.
+     * Corre Main.main en esta misma JVM (en un hilo aparte, con timeout) y devuelve las
+     * filas de resultados.csv y el tiempo que tardó. La salida del Main se captura y
+     * solo se muestra si falla.
      */
     private Resultado ejecutar(int buffer, int workers, int batch) throws IOException, InterruptedException {
         Path csv = tmp.resolve("resultados").resolve("resultados.csv");
         Files.deleteIfExists(csv);
 
-        Path java = Paths.get(System.getProperty("java.home"), "bin", "java");
-        Path log = tmp.resolve("salida.log");
-        ProcessBuilder pb = new ProcessBuilder(
-                java.toString(),
-                "-cp", System.getProperty("java.class.path"),
-                Lanzador.class.getName(),
-                carpetaDatos.toString(),
-                String.valueOf(buffer),
-                String.valueOf(workers),
-                String.valueOf(batch));
-        pb.redirectErrorStream(true);
-        pb.redirectOutput(log.toFile());
+        String[] args = {carpetaDatos.toString(), String.valueOf(buffer),
+                String.valueOf(workers), String.valueOf(batch)};
 
-        Process proceso = pb.start();
-        if (!proceso.waitFor(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS)) {
-            proceso.destroyForcibly();
-            fail("Se colgó con buffer=" + buffer + " workers=" + workers + " batch=" + batch);
-        }
+        PrintStream outOriginal = System.out;
+        PrintStream errOriginal = System.err;
+        ByteArrayOutputStream capturada = new ByteArrayOutputStream();
+        PrintStream silencio = new PrintStream(capturada, true, "UTF-8");
+        ExecutorService ejecutor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "main-bajo-prueba");
+            t.setDaemon(true);
+            return t;
+        });
 
-        List<String> salida = Files.readAllLines(log);
-        assertEquals(0, proceso.exitValue(), "El Main terminó con error:\n" + String.join("\n", salida));
-
-        long nanos = -1;
-        for (String linea : salida) {
-            if (linea.startsWith(PREFIJO_TIEMPO)) {
-                nanos = Long.parseLong(linea.substring(PREFIJO_TIEMPO.length()));
+        long nanos;
+        System.setOut(silencio);
+        System.setErr(silencio);
+        try {
+            Future<Long> futuro = ejecutor.submit(() -> {
+                long inicio = System.nanoTime();
+                Main.main(args);
+                return System.nanoTime() - inicio;
+            });
+            try {
+                nanos = futuro.get(TIMEOUT_SEGUNDOS, TimeUnit.SECONDS);
+            } catch (TimeoutException e) {
+                futuro.cancel(true);
+                fail("Se colgó con buffer=" + buffer + " workers=" + workers + " batch=" + batch);
+                return null;
+            } catch (ExecutionException e) {
+                fail("El Main terminó con error:\n" + e.getCause() + "\n" + capturada.toString("UTF-8"),
+                        e.getCause());
+                return null;
             }
+        } finally {
+            System.setOut(outOriginal);
+            System.setErr(errOriginal);
+            ejecutor.shutdownNow();
         }
-        assertTrue(nanos >= 0, "No se pudo leer el tiempo de ejecución");
+
         assertTrue(Files.exists(csv), "No se generó resultados.csv");
 
         List<String> lineas = Files.readAllLines(csv);
@@ -193,14 +223,17 @@ class MainConcurrenciaLoteExtensoTest {
 
     @Test
     void comoCambianLosTiemposSegunBufferWorkersYLote() throws IOException, InterruptedException {
+        assertTrue(REPETICIONES > DESCARTADAS, "Hay que dejar al menos una corrida para promediar");
+
+        List<String> entorno = describirEntorno();
         System.out.println(color(NEGRITA, "=== Entorno de medición ==="));
-        System.out.println("Núcleos disponibles: " + Runtime.getRuntime().availableProcessors());
-        System.out.println("Java: " + System.getProperty("java.version"));
-        System.out.println("Repeticiones por combinación: " + REPETICIONES);
+        entorno.forEach(System.out::println);
+        Files.createDirectories(SALIDA);
+        Files.write(SALIDA.resolve("entorno.txt"), entorno, StandardCharsets.UTF_8);
 
         List<FilaFinal> filasFinales = new ArrayList<>();
-        // Mejor speedup (sin contar 1 worker) de cada buffer
-        List<String> mejores = new ArrayList<>();
+        // Todas las corridas: buffer -> lote -> workers -> tiempos en orden de ejecución
+        Map<Integer, Map<Integer, Map<Integer, List<Long>>>> todos = new TreeMap<>();
 
         for (int buffer : TAMANOS_BUFFER) {
             System.out.println();
@@ -209,17 +242,14 @@ class MainConcurrenciaLoteExtensoTest {
             System.out.println(color(NEGRITA + MAGENTA, "##########################################################"));
 
             Map<Integer, Map<Integer, List<Long>>> tiempos = medirBuffer(buffer);
-            imprimirTablas(buffer, tiempos);
+            todos.put(buffer, tiempos);
             agregarFilasFinales(buffer, tiempos, filasFinales);
-            mejores.add(mejorSpeedup(buffer, tiempos));
         }
 
-        imprimirTablaFinal(filasFinales);
-
+        escribirCrudos(SALIDA.resolve("tiempos_crudos.csv"), todos);
+        escribirResumen(SALIDA.resolve("resumen.csv"), filasFinales);
         System.out.println();
-        System.out.println(color(NEGRITA, "=== Mejor speedup por buffer (respecto de 1 worker, mismo lote) ==="));
-        System.out.println(String.format(Locale.ROOT, "%-8s %10s %9s %7s", "buffer", "speedup", "workers", "batch"));
-        mejores.forEach(System.out::println);
+        System.out.println("Listo. Datos para el informe (crudos y resumen) en: " + SALIDA.toAbsolutePath());
     }
 
     /** Mide todas las combinaciones de lote y workers para un buffer. */
@@ -236,7 +266,7 @@ class MainConcurrenciaLoteExtensoTest {
             }
         }
 
-        // tiempos.get(lote).get(workers) = tiempos de cada repetición
+        // tiempos.get(lote).get(workers) = tiempos de cada repetición (en orden)
         Map<Integer, Map<Integer, List<Long>>> tiempos = new TreeMap<>();
         for (int[] c : combinaciones) {
             tiempos.computeIfAbsent(c[0], k -> new TreeMap<>()).put(c[1], new ArrayList<>());
@@ -245,6 +275,7 @@ class MainConcurrenciaLoteExtensoTest {
         // En cada repetición se recorren todas las combinaciones en orden aleatorio
         Random azar = new Random(42 + buffer);
         for (int rep = 1; rep <= REPETICIONES; rep++) {
+            boolean descartada = rep <= DESCARTADAS;
             List<int[]> orden = new ArrayList<>(combinaciones);
             Collections.shuffle(orden, azar);
             for (int[] c : orden) {
@@ -253,111 +284,158 @@ class MainConcurrenciaLoteExtensoTest {
                 Resultado r = ejecutar(buffer, workers, lote);
                 compararConReferencia(referencia, r.filas, buffer, workers, lote);
                 tiempos.get(lote).get(workers).add(r.nanos);
-                System.out.println(String.format(Locale.ROOT,
-                        "[repetición %d/%d] buffer=%s batch=%s workers=%s -> %s",
-                        rep, REPETICIONES,
-                        color(MAGENTA, String.valueOf(buffer)),
-                        color(AMARILLO, String.valueOf(lote)),
-                        color(CIAN, String.valueOf(workers)),
-                        color(VERDE, String.format(Locale.ROOT, "%.2f ms", r.nanos / 1e6))));
             }
+            System.out.println(String.format(Locale.ROOT, "buffer=%s: repetición %d/%d completada%s",
+                    color(MAGENTA, String.valueOf(buffer)), rep, REPETICIONES,
+                    descartada ? color(GRIS, " (descartada: calentamiento)") : ""));
         }
         return tiempos;
     }
 
-    /** Imprime las tablas de mediana, desvío y speedup (filas: lote, columnas: workers). */
-    private static void imprimirTablas(int buffer, Map<Integer, Map<Integer, List<Long>>> tiempos) {
-        System.out.println();
-        System.out.println(color(NEGRITA + MAGENTA, "=== Buffer " + buffer + ": mediana del tiempo (ms) ==="));
-        imprimirTabla(tiempos, (lote, workers) ->
-                mediana(tiempos.get(lote).get(workers)) / 1e6, "%10.2f");
-
-        System.out.println();
-        System.out.println(color(NEGRITA + MAGENTA, "=== Buffer " + buffer + ": desvío estándar (ms) ==="));
-        imprimirTabla(tiempos, (lote, workers) ->
-                desvio(tiempos.get(lote).get(workers)) / 1e6, "%10.2f");
-
-        System.out.println();
-        System.out.println(color(NEGRITA + MAGENTA,
-                "=== Buffer " + buffer + ": speedup respecto de 1 worker (mismo lote) ==="));
-        imprimirTabla(tiempos, (lote, workers) ->
-                mediana(tiempos.get(lote).get(1)) / mediana(tiempos.get(lote).get(workers)), "%9.2fx");
-    }
-
-    private interface Valor {
-        double de(int lote, int workers);
-    }
-
-    private static void imprimirTabla(Map<Integer, Map<Integer, List<Long>>> tiempos, Valor valor, String formato) {
-        StringBuilder encabezado = new StringBuilder(String.format(Locale.ROOT, "%-8s", "batch"));
-        for (int workers : CANTIDAD_WORKERS) {
-            encabezado.append(color(CIAN, String.format(Locale.ROOT, "%10s", workers + " w")));
-        }
-        System.out.println(encabezado);
-        for (int lote : tiempos.keySet()) {
-            StringBuilder fila = new StringBuilder(
-                    color(AMARILLO, String.format(Locale.ROOT, "%-8d", lote)));
-            for (int workers : CANTIDAD_WORKERS) {
-                fila.append(String.format(Locale.ROOT, formato, valor.de(lote, workers)));
-            }
-            System.out.println(fila);
-        }
+    /** Corridas que entran en las estadísticas: se descartan las primeras DESCARTADAS. */
+    private static List<Long> validos(List<Long> todos) {
+        return todos.subList(Math.min(DESCARTADAS, todos.size()), todos.size());
     }
 
     /** Guarda en la lista las filas (buffer, batch, workers) para la tabla final. */
     private static void agregarFilasFinales(int buffer, Map<Integer, Map<Integer, List<Long>>> tiempos,
                                             List<FilaFinal> filas) {
         for (int lote : tiempos.keySet()) {
+            double mediaSecuencial = media(validos(tiempos.get(lote).get(1)));
             for (int workers : CANTIDAD_WORKERS) {
-                List<Long> t = tiempos.get(lote).get(workers);
+                List<Long> t = validos(tiempos.get(lote).get(workers));
+                double media = media(t);
                 filas.add(new FilaFinal(buffer, lote, workers,
-                        mediana(t) / 1e6, media(t) / 1e6, desvio(t) / 1e6));
+                        media / 1e6, mediana(t) / 1e6, desvio(t) / 1e6, mediaSecuencial / media));
             }
         }
     }
 
-    /** Imprime la tabla final con todos los datos, separada por grupos de buffer. */
-    private static void imprimirTablaFinal(List<FilaFinal> filas) {
-        System.out.println();
-        System.out.println(color(NEGRITA, "=== TABLA FINAL (mediana de " + REPETICIONES + " repeticiones) ==="));
-        System.out.println(String.format(Locale.ROOT, "%-8s %-7s %-9s %16s %12s %12s",
-                "buffer", "batch", "workers", "tiempo (ms)", "media (ms)", "desvío (ms)"));
-        System.out.println("-----------------------------------------------------------------------");
-        Integer bufferAnterior = null;
+    // ------------------------------------------------------------------
+    // Archivos de salida para el informe
+    // ------------------------------------------------------------------
+
+    /** Todas las corridas individuales, marcando cuáles se descartaron. */
+    private static void escribirCrudos(Path destino,
+                                       Map<Integer, Map<Integer, Map<Integer, List<Long>>>> todos) throws IOException {
+        List<String> lineas = new ArrayList<>();
+        lineas.add("buffer,batch,workers,repeticion,descartada,tiempo_ms");
+        for (Map.Entry<Integer, Map<Integer, Map<Integer, List<Long>>>> b : todos.entrySet()) {
+            for (Map.Entry<Integer, Map<Integer, List<Long>>> l : b.getValue().entrySet()) {
+                for (Map.Entry<Integer, List<Long>> w : l.getValue().entrySet()) {
+                    List<Long> t = w.getValue();
+                    for (int i = 0; i < t.size(); i++) {
+                        lineas.add(String.format(Locale.ROOT, "%d,%d,%d,%d,%s,%.3f",
+                                b.getKey(), l.getKey(), w.getKey(), i + 1, i < DESCARTADAS, t.get(i) / 1e6));
+                    }
+                }
+            }
+        }
+        Files.write(destino, lineas, StandardCharsets.UTF_8);
+    }
+
+    /** Una fila por combinación con las estadísticas ya procesadas. */
+    private static void escribirResumen(Path destino, List<FilaFinal> filas) throws IOException {
+        List<String> lineas = new ArrayList<>();
+        lineas.add("buffer,batch,workers,corridas_usadas,media_ms,mediana_ms,desvio_ms,speedup");
         for (FilaFinal f : filas) {
-            if (bufferAnterior != null && bufferAnterior != f.buffer) {
-                System.out.println("-----------------------------------------------------------------------");
+            lineas.add(String.format(Locale.ROOT, "%d,%d,%d,%d,%.3f,%.3f,%.3f,%.3f",
+                    f.buffer, f.batch, f.workers, REPETICIONES - DESCARTADAS,
+                    f.mediaMs, f.medianaMs, f.desvioMs, f.speedup));
+        }
+        Files.write(destino, lineas, StandardCharsets.UTF_8);
+    }
+
+    // ------------------------------------------------------------------
+    // Datos del entorno (hardware, SO, Java)
+    // ------------------------------------------------------------------
+
+    @SuppressWarnings("deprecation")
+    private static List<String> describirEntorno() {
+        List<String> l = new ArrayList<>();
+        l.add("Microprocesador: " + modeloCpu());
+        l.add("Núcleos lógicos disponibles para la JVM: " + Runtime.getRuntime().availableProcessors());
+        try {
+            java.lang.management.OperatingSystemMXBean bean = ManagementFactory.getOperatingSystemMXBean();
+            if (bean instanceof com.sun.management.OperatingSystemMXBean) {
+                com.sun.management.OperatingSystemMXBean ext = (com.sun.management.OperatingSystemMXBean) bean;
+                l.add(String.format(Locale.ROOT, "Memoria RAM total: %.2f GiB",
+                        ext.getTotalPhysicalMemorySize() / (1024.0 * 1024 * 1024)));
+                l.add(String.format(Locale.ROOT, "Memoria RAM libre al iniciar el test: %.2f GiB",
+                        ext.getFreePhysicalMemorySize() / (1024.0 * 1024 * 1024)));
             }
-            bufferAnterior = f.buffer;
-            System.out.println(
-                    color(MAGENTA, String.format(Locale.ROOT, "%-8d", f.buffer)) + " "
-                            + color(AMARILLO, String.format(Locale.ROOT, "%-7d", f.batch)) + " "
-                            + color(CIAN, String.format(Locale.ROOT, "%-9d", f.workers)) + " "
-                            + color(VERDE, String.format(Locale.ROOT, "%16.2f", f.medianaMs))
-                            + String.format(Locale.ROOT, " %12.2f %12.2f", f.mediaMs, f.desvioMs));
+        } catch (Throwable e) {
+            l.add("Memoria RAM: no se pudo obtener");
+        }
+        l.add("Sistema operativo: " + descripcionSO());
+        l.add("Arquitectura: " + System.getProperty("os.arch"));
+        l.add("Java: " + System.getProperty("java.version") + " (" + System.getProperty("java.vm.name") + ")");
+        l.add("Todas las corridas se ejecutan en la misma JVM (el warm-up queda en las corridas descartadas)");
+        l.add("Heap máximo por defecto de la JVM: " + Runtime.getRuntime().maxMemory() / (1024 * 1024) + " MiB");
+        l.add("Buffers probados: " + Arrays.toString(TAMANOS_BUFFER));
+        l.add("Tamaños de lote probados: " + Arrays.toString(TAMANOS_LOTE));
+        l.add("Cantidades de workers probadas: " + Arrays.toString(CANTIDAD_WORKERS));
+        l.add("Corridas por combinación: " + REPETICIONES + " (se descartan las primeras " + DESCARTADAS
+                + "; se promedian las " + (REPETICIONES - DESCARTADAS) + " restantes)");
+        return l;
+    }
+
+    private static String descripcionSO() {
+        String base = System.getProperty("os.name") + " " + System.getProperty("os.version");
+        try {
+            Path osRelease = Paths.get("/etc/os-release");
+            if (Files.exists(osRelease)) {
+                for (String linea : Files.readAllLines(osRelease)) {
+                    if (linea.startsWith("PRETTY_NAME=")) {
+                        String nombre = linea.substring("PRETTY_NAME=".length()).replace("\"", "");
+                        return nombre + " (kernel " + System.getProperty("os.version") + ")";
+                    }
+                }
+            }
+        } catch (IOException e) {
+            // se usa el valor base
+        }
+        return base;
+    }
+
+    private static String modeloCpu() {
+        String so = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        try {
+            if (so.contains("linux")) {
+                for (String linea : Files.readAllLines(Paths.get("/proc/cpuinfo"))) {
+                    if (linea.startsWith("model name") || linea.startsWith("Model name")) {
+                        return linea.substring(linea.indexOf(':') + 1).trim();
+                    }
+                }
+            } else if (so.contains("mac")) {
+                String r = ejecutarComando("sysctl", "-n", "machdep.cpu.brand_string");
+                if (!r.isEmpty()) {
+                    return r;
+                }
+            } else if (so.contains("win")) {
+                String env = System.getenv("PROCESSOR_IDENTIFIER");
+                if (env != null && !env.isEmpty()) {
+                    return env;
+                }
+            }
+        } catch (Exception e) {
+            // se usa el valor por defecto
+        }
+        return "no se pudo detectar (completar a mano) - arquitectura " + System.getProperty("os.arch");
+    }
+
+    private static String ejecutarComando(String... comando) throws IOException, InterruptedException {
+        Process p = new ProcessBuilder(comando).redirectErrorStream(true).start();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+            String linea = br.readLine();
+            p.waitFor(5, TimeUnit.SECONDS);
+            return linea == null ? "" : linea.trim();
         }
     }
 
-    /** Devuelve la fila del resumen final con la mejor combinación (workers > 1) de ese buffer. */
-    private static String mejorSpeedup(int buffer, Map<Integer, Map<Integer, List<Long>>> tiempos) {
-        double mejor = Double.NEGATIVE_INFINITY;
-        int mejorLote = 0;
-        int mejorWorkers = 0;
-        for (int lote : tiempos.keySet()) {
-            for (int workers : CANTIDAD_WORKERS) {
-                if (workers == 1) {
-                    continue;
-                }
-                double speedup = mediana(tiempos.get(lote).get(1)) / mediana(tiempos.get(lote).get(workers));
-                if (speedup > mejor) {
-                    mejor = speedup;
-                    mejorLote = lote;
-                    mejorWorkers = workers;
-                }
-            }
-        }
-        return String.format(Locale.ROOT, "%-8d %9.2fx %9d %7d", buffer, mejor, mejorWorkers, mejorLote);
-    }
+    // ------------------------------------------------------------------
+    // Utilidades
+    // ------------------------------------------------------------------
 
     /** Aplica un color ANSI al texto (si los colores están activados). */
     private static String color(String codigo, String texto) {
