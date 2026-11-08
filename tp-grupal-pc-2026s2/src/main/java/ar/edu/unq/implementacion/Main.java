@@ -14,7 +14,6 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("Iniciando el programa...");
 
-        //String archivoCSV = "tp-grupal-pc-2026s2/src/main/java/ar/edu/unq/implementacion/poker_csv";
         String directory = args[0];
         int capacityBuffer = Integer.parseInt(args[1]);
         int amountOfWorkers = Integer.parseInt(args[2]);
@@ -31,17 +30,14 @@ public class Main {
         List<Batch> batches = toBatch(directory, capacityBatch);
 
         //Se lanzan las StatsTask, cada una con un Batch asociado.
-        //Supongo que acá habría que iniciar el timer.
+        //Iniciamos el timer ahora, pues con el lanzamiento de la primera tarea, esta ya puede ser tomada y ejecutada por un worker.
         long inicio = System.nanoTime();
         for (Batch batch : batches) {
             threadPool.launch(new StatsTask(batch, monitorStatMap));
         }
 
-        System.out.println("Se inicia la empastillacion...");
-
         //Se le pide al ThreadPool que, luego de que los StatsWorkers terminen las tareas dadas, estos sean dados de baja.
         threadPool.stop();
-        System.out.println("Esperando en la barrera ...");
 
         //Barrera para esperar a que terminen todos los StatsWorkers.
         workerCounter.esperar();
@@ -73,14 +69,15 @@ public class Main {
             datosPorPalo.add(datosPaloActual);
         }
 
-        //recordar lo de parar el timer ya iniciado acá en Main ¿¿Dónde hay que anunciar ese tiempo?? ¿Un console.log?
+        //Como ya se finalizo el cálculo de las estadísticas, se para el timer.
+
         long fin = System.nanoTime();
         long duracionNs = fin - inicio;
 
         double duracionMs = duracionNs / 1_000_000.0;
         double duracionSeg = duracionNs / 1_000_000_000.0;
 
-        System.out.printf(java.util.Locale.US, "Tiempo total: %.3f ms (%.3f s)%n", duracionMs, duracionSeg);
+        System.out.printf(java.util.Locale.US, "Tiempo total para el cálculo de las estadísticas: %.3f ms (%.3f s)%n", duracionMs, duracionSeg);
 
         //Creación y escritura del archivo de salida resultados.csv
 
@@ -121,6 +118,8 @@ public class Main {
                         deviationFormateada
                 );
             }
+
+            System.out.println("Los datos obtenidos han sido escritos en resultados.csv exitosamente.");
         } catch(IOException e) {
             throw new RuntimeException("Error al crear o escribir el archivo de salida resultados.csv");
         }
