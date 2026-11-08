@@ -24,8 +24,6 @@ class MainConcurrenciaTest {
 
     private Path carpetaDatos;
 
-    // Copiamos los CSV a una carpeta temporal para no ensuciar el proyecto:
-    // los resultados se escriben en la carpeta padre, o sea dentro de tmp.
     @BeforeEach
     void prepararDatos() throws IOException {
         carpetaDatos = tmp.resolve("poker_csv");
@@ -38,7 +36,6 @@ class MainConcurrenciaTest {
         }
     }
 
-    // Corre el Main y devuelve las filas del CSV indexadas por clase.
     private Map<String, String[]> ejecutar(int buffer, int workers, int batch) throws IOException {
         Path csv = tmp.resolve("resultados").resolve("resultados.csv");
         Files.deleteIfExists(csv);
@@ -65,13 +62,11 @@ class MainConcurrenciaTest {
         return filas;
     }
 
-    private static final int BUFFER = 8;          // capacidad fija del buffer
-    private static final int REPETICIONES = 5;    // veces que se repite cada combinación
+    private static final int BUFFER = 8;
+    private static final int REPETICIONES = 5;
     private static final int[] TAMANOS_LOTE = {1, 16, 32, 64, 130};
     private static final int[] CANTIDAD_THREADS = {1, 4, 8, 16};
 
-    // Producto cartesiano: 5 tamaños de lote x 4 cantidades de threads = 20 combinaciones,
-    // x 5 repeticiones = 100 tests.
     static Stream<Arguments> combinaciones() {
         List<Arguments> casos = new ArrayList<>();
         for (int lote : TAMANOS_LOTE) {
@@ -93,10 +88,10 @@ class MainConcurrenciaTest {
 
         assertEquals(esperado.keySet(), actual.keySet());
         for (String clase : esperado.keySet()) {
-            // archivos e intervalos tienen que ser exactamente iguales
+
             assertEquals(esperado.get(clase)[1], actual.get(clase)[1], "archivos de " + clase);
             assertEquals(esperado.get(clase)[2], actual.get(clase)[2], "intervalos de " + clase);
-            // media y desvío pueden variar en los últimos decimales (orden de suma)
+
             assertEquals(Double.parseDouble(esperado.get(clase)[3]),
                     Double.parseDouble(actual.get(clase)[3]), 1e-3, "media de " + clase);
             assertEquals(Double.parseDouble(esperado.get(clase)[4]),
