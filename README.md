@@ -6,7 +6,7 @@ A través del tag de la entrega “release-tp-concurrente-grupo-6” se descarga
 
 Una vez descargado, desde la consola estando en linux, ejecutar:
 
-java -jar tp-concurrente-grupo-6.jar "ruta de poker_csv" <tamaño de buffer> <amountOfWorkers> <tamaño de lote>
+java -jar tp-concurrente-grupo-6.jar "ruta de poker_csv" <tamaño de buffer> <cantidad de workers> <tamaño de lote>
 
 Por ejemplo:
 
