@@ -77,7 +77,7 @@ public class Main {
         double duracionMs = duracionNs / 1_000_000.0;
         double duracionSeg = duracionNs / 1_000_000_000.0;
 
-        System.out.printf(java.util.Locale.US, "Tiempo total para el cálculo de las estadísticas: %.3f ms (%.3f s)%n", duracionMs, duracionSeg);
+        System.out.printf(java.util.Locale.forLanguageTag("es-AR"), "Tiempo total para el cálculo de las estadísticas: %.3f ms (%.3f s)%n", duracionMs, duracionSeg);
 
         //Creación y escritura del archivo de salida resultados.csv
 
