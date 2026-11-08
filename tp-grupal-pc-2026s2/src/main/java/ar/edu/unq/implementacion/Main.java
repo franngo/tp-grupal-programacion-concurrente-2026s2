@@ -11,7 +11,7 @@ import java.util.Map;
 public class Main {
 
     public static void main(String[] args) {
-        System.out.println("Iniciando el programa...");
+        System.out.println("Iniciando el programa...\n");
 
         //String archivoCSV = "tp-grupal-pc-2026s2/src/main/java/ar/edu/unq/implementacion/poker_csv";
         String directory = args[0];
@@ -22,6 +22,9 @@ public class Main {
         Buffer buffer = new Buffer(capacityBuffer);
         MonitorStatMap monitorStatMap = new MonitorStatMap();
         WorkerCounter workerCounter = new WorkerCounter(amountOfWorkers);
+        System.out.println("Parametros del programa: " );
+        System.out.printf("Directorios: %s \nBuffer: %d \nWorkers: %d \nBatch: %d%n \n",
+                directory, capacityBuffer, amountOfWorkers, capacityBatch);
 
         //Se crea el ThreadPool y se instancian los StatsWorkers.
         ThreadPool threadPool = new ThreadPool(buffer, amountOfWorkers, monitorStatMap, workerCounter);
@@ -36,11 +39,11 @@ public class Main {
             threadPool.launch(new StatsTask(batch, monitorStatMap));
         }
 
-        System.out.println("Se inicia la empastillacion...");
+        System.out.println("Pildoras para dormir a la carga..\n");
 
         //Se le pide al ThreadPool que, luego de que los StatsWorkers terminen las tareas dadas, estos sean dados de baja.
         threadPool.stop();
-        System.out.println("Esperando en la barrera ...");
+        System.out.println("Esperando que todos los workers terminen...");
 
         //Barrera para esperar a que terminen todos los StatsWorkers.
         workerCounter.esperar();
@@ -58,7 +61,7 @@ public class Main {
         }
 
         File archivoResultados = new File(carpetaResultados, "resultados.csv");
-
+        System.out.println("Guardando calculos en carpeta /resultados... \n" );
         //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
         try (PrintWriter writer = new PrintWriter(new FileWriter(archivoResultados))) {
             //Cálculo final de la media y desvío estándar POR PALO y creación del archivo resultados.csv de salida
@@ -97,8 +100,10 @@ public class Main {
 
             double duracionMs = duracionNs / 1_000_000.0;
             double duracionSeg = duracionNs / 1_000_000_000.0;
+            System.out.println("Resultados guardados exitosamente! \n" );
 
-            System.out.printf(java.util.Locale.US, "Tiempo total: %.3f ms (%.3f s)%n", duracionMs, duracionSeg);
+            System.out.printf(java.util.Locale.US, "Tiempo total: %.3f ms (%.3f s)%n \n", duracionMs, duracionSeg);
+            System.out.println("==================    Fin de programa    ================");
 
         } catch(IOException e) {
             throw new RuntimeException("Error al crear o escribir el archivo de salida resultados.csv");
