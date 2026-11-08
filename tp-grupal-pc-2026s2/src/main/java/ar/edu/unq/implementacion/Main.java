@@ -48,6 +48,35 @@ public class Main {
         //Obtención de la totalidad de datos (Stats) para realizar la estadística final.
         Map<CardType, List<Stat>> statsMap = monitorStatMap.getStatsMap();
 
+        //Estructura donde vamos a guardar las estadísticas finales obtenidas por palo, las cuales después vamos a escribir.
+        List<Map<String, Object>> datosPorPalo = new ArrayList<Map<String, Object>>();
+
+        for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
+            //Cálculo final de la media y desvío estándar POR PALO
+            CardType cardType = entry.getKey();
+            List<Stat> listStats = entry.getValue();
+
+            //Para el palo actual, vamos a calcular la cantidad de archivos, la cantidad de IEI, la media y el desvío estándar en base a los Stats asociados.
+            long archivos = calculateFiles(listStats);
+            long intervalos = calculateIei(listStats);
+            double media = calculateMedia(listStats, intervalos);
+            double deviation = calculateDeviation(listStats, intervalos, media);
+
+            //Hacemos el formateo de los doubles a 6 decimales exactos.
+            String mediaFormateada = String.format(java.util.Locale.US, "%.6f", media);
+            String deviationFormateada = String.format(java.util.Locale.US, "%.6f", deviation);
+
+            Map<String, Object> datosPaloActual = new HashMap<String, Object>();
+            datosPaloActual.put("cardType", cardType);
+            datosPaloActual.put("archivos", archivos);
+            datosPaloActual.put("intervalos", intervalos);
+            datosPaloActual.put("media", media);
+            datosPaloActual.put("deviation", deviation);
+
+            datosPorPalo.add(datosPaloActual);
+        }
+
+        //Creación y escritura del archivo de salida resultados.csv
 
         File carpetaPadre = new File(directory).getAbsoluteFile().getParentFile();
         File carpetaResultados = new File(carpetaPadre, "resultados");
@@ -61,31 +90,28 @@ public class Main {
 
         //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
         try (PrintWriter writer = new PrintWriter(new FileWriter(archivoResultados))) {
-            //Cálculo final de la media y desvío estándar POR PALO y creación del archivo resultados.csv de salida
 
             //La primera línea de resultados.csv es el header
             writer.println("clase,archivos,intervalos,media_us,std_us");
 
-            for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
-                CardType cardType = entry.getKey();
-                List<Stat> listStats = entry.getValue();
-
-                //Para el palo actual, vamos a calcular la cantidad de archivos, la cantidad de IEI, la media y el desvío estándar en base a los Stats asociados.
-                long archivos = calculateFiles(listStats);
-                long intervalos = calculateIei(listStats);
-                double media = calculateMedia(listStats, intervalos);
-                double deviation = calculateDeviation(listStats, intervalos, media);
-
+            for (Map<String, Object> datosDePalo : datosPorPalo) {
                 //Agregamos la línea a resultados.csv con los datos de este palo (con el formato: clase,archivos,intervalos,media_us,std_us)
+
+                CardType cardType = (CardType) datosDePalo.get("cardType");
+                long archivos = (CardType) datosDePalo.get("cardType");
+                long intervalos = (CardType) datosDePalo.get("cardType");
+                double media = (CardType) datosDePalo.get("cardType");
+                CardType cardType = (CardType) datosDePalo.get("cardType");
+
 
                 //Hacemos el formateo de los doubles a 6 decimales exactos.
                 String mediaFormateada = String.format(java.util.Locale.US, "%.6f", media);
                 String deviationFormateada = String.format(java.util.Locale.US, "%.6f", deviation);
 
                 writer.printf(java.util.Locale.US, "%s,%d,%d,%s,%s%n",
-                        cardType.name().toLowerCase(),
-                        archivos,
-                        intervalos,
+                        datosDePalo.get("cardType"),
+                        datosDePalo.get("archivos"),
+                        datosDePalo.get("intervalos"),
                         mediaFormateada,
                         deviationFormateada
                 );
@@ -103,6 +129,62 @@ public class Main {
         } catch(IOException e) {
             throw new RuntimeException("Error al crear o escribir el archivo de salida resultados.csv");
         }
+
+
+//        File carpetaPadre = new File(directory).getAbsoluteFile().getParentFile();
+//        File carpetaResultados = new File(carpetaPadre, "resultados");
+//
+//        //mkdirs() crea la carpeta si no existe (devuelve false si ya existía, así que verificamos con isDirectory()).
+//        if (!carpetaResultados.mkdirs() && !carpetaResultados.isDirectory()) {
+//            throw new RuntimeException("No se pudo crear la carpeta de resultados: " + carpetaResultados.getAbsolutePath());
+//        }
+//
+//        File archivoResultados = new File(carpetaResultados, "resultados.csv");
+//
+//        //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
+//        try (PrintWriter writer = new PrintWriter(new FileWriter(archivoResultados))) {
+//            //Cálculo final de la media y desvío estándar POR PALO y creación del archivo resultados.csv de salida
+//
+//            //La primera línea de resultados.csv es el header
+//            writer.println("clase,archivos,intervalos,media_us,std_us");
+//
+//            for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
+//                CardType cardType = entry.getKey();
+//                List<Stat> listStats = entry.getValue();
+//
+//                //Para el palo actual, vamos a calcular la cantidad de archivos, la cantidad de IEI, la media y el desvío estándar en base a los Stats asociados.
+//                long archivos = calculateFiles(listStats);
+//                long intervalos = calculateIei(listStats);
+//                double media = calculateMedia(listStats, intervalos);
+//                double deviation = calculateDeviation(listStats, intervalos, media);
+//
+//                //Agregamos la línea a resultados.csv con los datos de este palo (con el formato: clase,archivos,intervalos,media_us,std_us)
+//
+//                //Hacemos el formateo de los doubles a 6 decimales exactos.
+//                String mediaFormateada = String.format(java.util.Locale.US, "%.6f", media);
+//                String deviationFormateada = String.format(java.util.Locale.US, "%.6f", deviation);
+//
+//                writer.printf(java.util.Locale.US, "%s,%d,%d,%s,%s%n",
+//                        cardType.name().toLowerCase(),
+//                        archivos,
+//                        intervalos,
+//                        mediaFormateada,
+//                        deviationFormateada
+//                );
+//            }
+//
+//            //recordar lo de parar el timer ya iniciado acá en Main ¿¿Dónde hay que anunciar ese tiempo?? ¿Un console.log?
+//            long fin = System.nanoTime();
+//            long duracionNs = fin - inicio;
+//
+//            double duracionMs = duracionNs / 1_000_000.0;
+//            double duracionSeg = duracionNs / 1_000_000_000.0;
+//
+//            System.out.printf(java.util.Locale.US, "Tiempo total: %.3f ms (%.3f s)%n", duracionMs, duracionSeg);
+//
+//        } catch(IOException e) {
+//            throw new RuntimeException("Error al crear o escribir el archivo de salida resultados.csv");
+//        }
     }
 
     private static List<Batch> toBatch(String rutaCarpeta, int capacityBatch) {
