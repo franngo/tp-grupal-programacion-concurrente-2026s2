@@ -5,6 +5,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -13,7 +14,6 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("Iniciando el programa...");
 
-        //String archivoCSV = "tp-grupal-pc-2026s2/src/main/java/ar/edu/unq/implementacion/poker_csv";
         String directory = args[0];
         int capacityBuffer = Integer.parseInt(args[1]);
         int amountOfWorkers = Integer.parseInt(args[2]);
@@ -30,17 +30,14 @@ public class Main {
         List<Batch> batches = toBatch(directory, capacityBatch);
 
         //Se lanzan las StatsTask, cada una con un Batch asociado.
-        //Supongo que acá habría que iniciar el timer.
+        //Iniciamos el timer ahora, pues con el lanzamiento de la primera tarea, esta ya puede ser tomada y ejecutada por un worker.
         long inicio = System.nanoTime();
         for (Batch batch : batches) {
             threadPool.launch(new StatsTask(batch, monitorStatMap));
         }
 
-        System.out.println("Se inicia la empastillacion...");
-
         //Se le pide al ThreadPool que, luego de que los StatsWorkers terminen las tareas dadas, estos sean dados de baja.
         threadPool.stop();
-        System.out.println("Esperando en la barrera ...");
 
         //Barrera para esperar a que terminen todos los StatsWorkers.
         workerCounter.esperar();
@@ -48,6 +45,41 @@ public class Main {
         //Obtención de la totalidad de datos (Stats) para realizar la estadística final.
         Map<CardType, List<Stat>> statsMap = monitorStatMap.getStatsMap();
 
+        //Estructura donde vamos a guardar las estadísticas finales obtenidas por palo, las cuales después vamos a escribir.
+        List<Map<String, Object>> datosPorPalo = new ArrayList<Map<String, Object>>();
+
+        for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
+            //Hacemos los cálculos finales POR PALO
+            CardType cardType = entry.getKey();
+            List<Stat> listStats = entry.getValue();
+
+            //Para el palo actual, vamos a calcular la cantidad de archivos, la cantidad de IEI, la media y el desvío estándar en base a los Stats asociados.
+            long archivos = calculateFiles(listStats);
+            long intervalos = calculateIei(listStats);
+            double media = calculateMedia(listStats, intervalos);
+            double deviation = calculateDeviation(listStats, intervalos, media);
+
+            Map<String, Object> datosPaloActual = new HashMap<String, Object>();
+            datosPaloActual.put("cardType", cardType);
+            datosPaloActual.put("archivos", archivos);
+            datosPaloActual.put("intervalos", intervalos);
+            datosPaloActual.put("media", media);
+            datosPaloActual.put("deviation", deviation);
+
+            datosPorPalo.add(datosPaloActual);
+        }
+
+        //Como ya se finalizo el cálculo de las estadísticas, se para el timer.
+
+        long fin = System.nanoTime();
+        long duracionNs = fin - inicio;
+
+        double duracionMs = duracionNs / 1_000_000.0;
+        double duracionSeg = duracionNs / 1_000_000_000.0;
+
+        System.out.printf(java.util.Locale.forLanguageTag("es-AR"), "Tiempo total para el cálculo de las estadísticas: %.3f ms (%.3f s)%n", duracionMs, duracionSeg);
+
+        //Creación y escritura del archivo de salida resultados.csv
 
         File carpetaPadre = new File(directory).getAbsoluteFile().getParentFile();
         File carpetaResultados = new File(carpetaPadre, "resultados");
@@ -61,22 +93,18 @@ public class Main {
 
         //Acá hacemos un "try-with-resources", que sirve para crear recursos que tienen que ser cerrados al finalizar el bloque
         try (PrintWriter writer = new PrintWriter(new FileWriter(archivoResultados))) {
-            //Cálculo final de la media y desvío estándar POR PALO y creación del archivo resultados.csv de salida
 
             //La primera línea de resultados.csv es el header
             writer.println("clase,archivos,intervalos,media_us,std_us");
 
-            for (Map.Entry<CardType, List<Stat>> entry : statsMap.entrySet()) {
-                CardType cardType = entry.getKey();
-                List<Stat> listStats = entry.getValue();
-
-                //Para el palo actual, vamos a calcular la cantidad de archivos, la cantidad de IEI, la media y el desvío estándar en base a los Stats asociados.
-                long archivos = calculateFiles(listStats);
-                long intervalos = calculateIei(listStats);
-                double media = calculateMedia(listStats, intervalos);
-                double deviation = calculateDeviation(listStats, intervalos, media);
-
+            for (Map<String, Object> datosDePalo : datosPorPalo) {
                 //Agregamos la línea a resultados.csv con los datos de este palo (con el formato: clase,archivos,intervalos,media_us,std_us)
+
+                CardType cardType = (CardType) datosDePalo.get("cardType");
+                long archivos = (long) datosDePalo.get("archivos");
+                long intervalos = (long) datosDePalo.get("intervalos");
+                double media = (double) datosDePalo.get("media");
+                double deviation = (double) datosDePalo.get("deviation");
 
                 //Hacemos el formateo de los doubles a 6 decimales exactos.
                 String mediaFormateada = String.format(java.util.Locale.US, "%.6f", media);
@@ -91,15 +119,7 @@ public class Main {
                 );
             }
 
-            //recordar lo de parar el timer ya iniciado acá en Main ¿¿Dónde hay que anunciar ese tiempo?? ¿Un console.log?
-            long fin = System.nanoTime();
-            long duracionNs = fin - inicio;
-
-            double duracionMs = duracionNs / 1_000_000.0;
-            double duracionSeg = duracionNs / 1_000_000_000.0;
-
-            System.out.printf(java.util.Locale.US, "Tiempo total: %.3f ms (%.3f s)%n", duracionMs, duracionSeg);
-
+            System.out.println("Los datos obtenidos han sido escritos en resultados.csv exitosamente.");
         } catch(IOException e) {
             throw new RuntimeException("Error al crear o escribir el archivo de salida resultados.csv");
         }
