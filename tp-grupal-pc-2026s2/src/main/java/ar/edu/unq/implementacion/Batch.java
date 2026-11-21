@@ -10,9 +10,6 @@ import java.util.Map;
 public class Batch {
     List<File> files = new ArrayList<>();
 
-    // Cantidad de archivos por tipo de carta
-    Map<CardType, Integer> filesPerType= new HashMap<>(); //¿realmente necesitamos tener esto? Pensar.
-
     public void addToBatch(File file) {
         files.add(file);
     }

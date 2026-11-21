@@ -1,5 +1,6 @@
 package ar.edu.unq.implementacion;
 
+//esta clase NO funciona como un monitor.
 public class ThreadPool {
     Buffer buffer;
     MonitorStatMap monitorStatMap;
@@ -22,7 +23,7 @@ public class ThreadPool {
         }
     }
 
-    public synchronized void launch(Task task) {
+    public void launch(Task task) {
         buffer.produce(task);
     }
 
@@ -33,7 +34,7 @@ public class ThreadPool {
     Por tanto, las cantWorkers PoisonPills van a alcanzar para matar a todos los Workers que fueron iniciados.
     De esta forma, terminamos el ciclo de vida de los Workers de forma controlada y no de forma abrupta.
      */
-    public synchronized void stop() {
+    public void stop() {
         for(int i=0; i<this.cantWorkers; i++) {
             buffer.produce(new PoisonPill());
         }
